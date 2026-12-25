@@ -9,6 +9,7 @@ import { Button } from "../../../shared/ui/Button";
 import { Card } from "../../../shared/ui/Card";
 import { DataTable } from "../../../shared/ui/DataTable";
 import { Dialog } from "../../../shared/ui/Dialog";
+import { Tabs, type TabsItem } from "../../../shared/ui/Tabs";
 import { Field } from "../../../shared/ui/Field";
 import { Input } from "../../../shared/ui/Input";
 import { useMonthPage } from "../logic/useMonthPage";
@@ -99,43 +100,62 @@ export function MonthPage() {
       </section>
 
       <div className={styles.sections}>
-        <Card
-          title="Monthly summary"
-          description="One row per key. Description and title are shared; notes and manual minutes belong to this month."
-          actions={
-            !isLocked ? (
-              <Button size="sm" variant="secondary" onClick={page.openAddKey}>
-                Add monthly row
-              </Button>
-            ) : undefined
-          }
-          bodyClassName={styles.cardBodyFlush}
-        >
-          <DataTable
-            data={report.rows}
-            columns={page.keyColumns}
-            getRowId={(row) => row.key}
-            emptyMessage="No keys for this month."
-          />
-        </Card>
-
-        <Card
-          title="Daily breakdown"
-          description="Tracked time by day and key, with manual corrections, descriptions and activity details."
-          actions={
-            !isLocked ? (
-              <Button size="sm" variant="secondary" onClick={page.openAddDaily}>
-                Add daily adjustment
-              </Button>
-            ) : undefined
-          }
-          bodyClassName={styles.cardBodyFlush}
-        >
-          <DataTable
-            data={report.daily}
-            columns={page.dailyColumns}
-            getRowId={(row) => `${row.date}|${row.key}`}
-            emptyMessage="No daily rows for this month."
+        <Card bodyClassName={styles.tabsCardBody}>
+          <Tabs
+            items={[
+              {
+                value: "monthly",
+                label: "Monthly summary",
+                count: report.rows.length,
+                content: (
+                  <div className={styles.tabPanel}>
+                    <div className={styles.panelToolbar}>
+                      <p className={styles.panelDescription}>
+                        One row per key. Description and title are shared; notes and manual minutes belong to this month.
+                      </p>
+                      {!isLocked && (
+                        <Button size="sm" variant="secondary" onClick={page.openAddKey}>
+                          Add monthly row
+                        </Button>
+                      )}
+                    </div>
+                    <DataTable
+                      className={styles.embeddedTable}
+                      data={report.rows}
+                      columns={page.keyColumns}
+                      getRowId={(row) => row.key}
+                      emptyMessage="No keys for this month."
+                    />
+                  </div>
+                ),
+              },
+              {
+                value: "daily",
+                label: "Daily breakdown",
+                count: report.daily.length,
+                content: (
+                  <div className={styles.tabPanel}>
+                    <div className={styles.panelToolbar}>
+                      <p className={styles.panelDescription}>
+                        Tracked time by day and key, with manual corrections, descriptions and activity details.
+                      </p>
+                      {!isLocked && (
+                        <Button size="sm" variant="secondary" onClick={page.openAddDaily}>
+                          Add daily adjustment
+                        </Button>
+                      )}
+                    </div>
+                    <DataTable
+                      className={styles.embeddedTable}
+                      data={report.daily}
+                      columns={page.dailyColumns}
+                      getRowId={(row) => `${row.date}|${row.key}`}
+                      emptyMessage="No daily rows for this month."
+                    />
+                  </div>
+                ),
+              },
+            ] satisfies TabsItem[]}
           />
         </Card>
       </div>

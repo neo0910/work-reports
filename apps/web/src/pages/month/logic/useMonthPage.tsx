@@ -14,6 +14,7 @@ import {
 } from "../../../shared/lib/format";
 import type { BadgeTone } from "../../../shared/ui/Badge";
 import { Button } from "../../../shared/ui/Button";
+import { CopyButton } from "../../../shared/ui/CopyButton";
 import { DataTable, type DataTableFeatures } from "../../../shared/ui/DataTable";
 import styles from "../ui/MonthPage.module.css";
 
@@ -80,7 +81,10 @@ export function useMonthPage(month: string) {
         const row = info.row.original;
         return (
           <div className={styles.keyCell}>
-            <span className={styles.keyCode}>{row.key}</span>
+            <span className={styles.keyLine}>
+              <span className={styles.keyCode}>{row.key}</span>
+              <CopyButton value={row.key} />
+            </span>
             {row.title && row.title !== row.key && <span className={styles.keyTitle}>{row.title}</span>}
           </div>
         );
@@ -150,7 +154,12 @@ export function useMonthPage(month: string) {
     dailyHelper.accessor("key", {
       header: "Key",
       meta: { align: "left" },
-      cell: (info) => <span className={styles.keyCode}>{info.getValue()}</span>,
+      cell: (info) => (
+        <span className={styles.keyLine}>
+          <span className={styles.keyCode}>{info.getValue()}</span>
+          <CopyButton value={info.getValue()} />
+        </span>
+      ),
     }),
     dailyHelper.accessor("description", {
       header: "Description",
