@@ -44,4 +44,4 @@ jobs:
           SSH_USER: ${{ secrets.SSH_USER }}
         run: |
           ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o UserKnownHostsFile=~/.ssh/known_hosts \
-            "$SSH_USER@$SSH_HOST" 'set -euo pipefail; cd /opt/work-reports; docker compose pull api; docker compose up -d --remove-orphans; docker image prune -f'
+            "$SSH_USER@$SSH_HOST" 'set -euo pipefail; cd /opt/work-reports; docker compose pull api; docker compose up -d --no-deps --force-recreate api; docker image prune -f'
