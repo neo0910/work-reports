@@ -11,7 +11,6 @@
   padding: 0 var(--space-400);
   border-bottom: 1px solid var(--color-border);
   background: var(--color-surface);
-  overflow-x: auto;
 }
 
 .tab {

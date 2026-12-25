@@ -1,6 +1,7 @@
 import { errorMessage } from "../../../shared/api/client";
 import { formatDateTime } from "../../../shared/lib/format";
 import { Button } from "../../../shared/ui/Button";
+import { CopyButton } from "../../../shared/ui/CopyButton";
 import { Card } from "../../../shared/ui/Card";
 import { Field } from "../../../shared/ui/Field";
 import { Input } from "../../../shared/ui/Input";
@@ -111,7 +112,7 @@ export function RulesPage() {
                     <tr key={`${rule.from}-${rule.to}-${rule.key}-${index}`}>
                       <td>{formatDateTime(rule.from)}</td>
                       <td>{formatDateTime(rule.to)}</td>
-                      <td className={styles.mono}>{rule.key}</td>
+                      <td><span className={styles.keyCell}><span className={styles.mono}>{rule.key}</span><CopyButton value={rule.key} /></span></td>
                       <td>{rule.note || "—"}</td>
                       <td className={styles.removeCell}>
                         <Button size="sm" variant="danger" onClick={() => page.removeOverride(index)}>
@@ -173,8 +174,8 @@ export function RulesPage() {
                   {draft.merge.map((rule, index) => (
                     <tr key={`${rule.date}-${rule.key}-${index}`}>
                       <td>{rule.date}</td>
-                      <td className={styles.mono}>{rule.key}</td>
-                      <td className={styles.mono}>{rule.to}</td>
+                      <td><span className={styles.keyCell}><span className={styles.mono}>{rule.key}</span><CopyButton value={rule.key} /></span></td>
+                      <td><span className={styles.keyCell}><span className={styles.mono}>{rule.to}</span><CopyButton value={rule.to} /></span></td>
                       <td className={styles.removeCell}>
                         <Button size="sm" variant="danger" onClick={() => page.removeMerge(index)}>
                           Remove
@@ -227,7 +228,7 @@ export function RulesPage() {
                   {draft.drop.map((rule, index) => (
                     <tr key={`${rule.date}-${rule.key}-${index}`}>
                       <td>{rule.date}</td>
-                      <td className={styles.mono}>{rule.key}</td>
+                      <td><span className={styles.keyCell}><span className={styles.mono}>{rule.key}</span><CopyButton value={rule.key} /></span></td>
                       <td className={styles.removeCell}>
                         <Button size="sm" variant="danger" onClick={() => page.removeDrop(index)}>
                           Remove

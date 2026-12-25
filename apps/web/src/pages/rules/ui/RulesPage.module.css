@@ -132,6 +132,12 @@
   font-family: var(--font-code);
 }
 
+.keyCell {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-100);
+}
+
 .removeCell {
   text-align: right;
   white-space: nowrap;

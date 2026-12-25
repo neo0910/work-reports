@@ -176,12 +176,6 @@
   min-width: 110px;
 }
 
-.keyLine {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-100);
-}
-
 .keyCode {
   font-family: var(--font-code);
   font-size: var(--text-sm);
