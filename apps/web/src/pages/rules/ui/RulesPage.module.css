@@ -150,11 +150,86 @@
 }
 
 @media (max-width: 640px) {
+  .page {
+    padding: var(--space-400) var(--space-300) var(--space-800);
+  }
+
   .header {
     flex-direction: column;
+    gap: var(--space-300);
+    margin-bottom: var(--space-400);
+  }
+
+  .saveBar {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .saveBar > button {
+    flex: 1;
+  }
+
+  .dirty {
+    flex-basis: 100%;
   }
 
   .addGrid {
     grid-template-columns: 1fr;
+    gap: var(--space-300);
+  }
+
+  .addAction > button {
+    width: 100%;
+  }
+
+  .tableWrap {
+    overflow-x: visible;
+    border: none;
+    border-radius: 0;
+  }
+
+  .table,
+  .table tbody {
+    display: block;
+  }
+
+  .table thead {
+    display: none;
+  }
+
+  .table tr {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-100);
+    padding: var(--space-300) 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .table tr:last-child {
+    border-bottom: none;
+  }
+
+  .table td {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-300);
+    padding: 0;
+    border-bottom: none;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+
+  .table td[data-label]::before {
+    content: attr(data-label);
+    flex: 0 0 auto;
+    color: var(--color-text-muted);
+    font-weight: var(--weight-medium);
+    text-align: left;
+  }
+
+  .table td.removeCell {
+    justify-content: flex-end;
+    padding-top: var(--space-200);
   }
 }

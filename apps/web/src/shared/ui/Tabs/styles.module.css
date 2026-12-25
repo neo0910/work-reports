@@ -69,3 +69,31 @@
 .panel {
   min-width: 0;
 }
+
+@media (max-width: 640px) {
+  .list {
+    gap: 0;
+    padding: 0;
+  }
+
+  .tab {
+    flex: 1;
+    justify-content: center;
+    gap: var(--space-100);
+    padding: var(--space-300) var(--space-200);
+  }
+}
+
+@media (max-width: 380px) {
+  .tab {
+    gap: var(--space-100);
+    padding: var(--space-300) var(--space-100);
+    font-size: 0.8125rem;
+  }
+
+  .count {
+    min-width: 20px;
+    padding: 1px var(--space-100);
+    font-size: 0.75rem;
+  }
+}

@@ -81,3 +81,12 @@
   --color-surface-hover: var(--color-neutral-800);
   --color-overlay: color-mix(in srgb, var(--color-neutral-1000) 70%, transparent);
 }
+
+@media (max-width: 640px) {
+  :root {
+    --space-page-x: var(--space-300);
+    --space-page-y: var(--space-500);
+    --text-xl: var(--font-size-400);
+    --text-2xl: 1.625rem;
+  }
+}

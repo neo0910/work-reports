@@ -77,6 +77,10 @@
 }
 
 @media (max-width: 720px) {
+  .header {
+    position: sticky;
+  }
+
   .inner {
     flex-wrap: wrap;
     gap: var(--space-200);
@@ -84,9 +88,23 @@
     padding-bottom: var(--space-200);
   }
 
+  .brand {
+    margin-right: auto;
+  }
+
   .nav {
     order: 3;
     flex-basis: 100%;
+    gap: var(--space-100);
+  }
+
+  .navLink {
+    display: inline-flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: var(--space-200);
   }
 
   .themeLabel {

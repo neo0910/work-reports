@@ -70,3 +70,14 @@
 .danger:hover:not(:disabled) {
   background: var(--color-danger-soft);
 }
+
+@media (max-width: 640px) {
+  .sm,
+  .md {
+    min-height: 40px;
+  }
+
+  .sm {
+    padding: 0 var(--space-300);
+  }
+}

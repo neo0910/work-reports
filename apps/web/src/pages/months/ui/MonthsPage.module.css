@@ -98,3 +98,17 @@
   color: var(--color-text-muted);
   font-size: var(--text-lg);
 }
+
+@media (max-width: 640px) {
+  .page {
+    padding: var(--space-400) var(--space-300) var(--space-800);
+  }
+
+  .header {
+    margin-bottom: var(--space-500);
+  }
+
+  .item {
+    padding: var(--space-400);
+  }
+}

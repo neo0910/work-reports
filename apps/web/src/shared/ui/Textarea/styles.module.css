@@ -19,3 +19,10 @@
 .invalid {
   border-color: var(--color-danger);
 }
+
+@media (max-width: 640px) {
+  .textarea {
+    min-height: 44px;
+    font-size: 1rem;
+  }
+}

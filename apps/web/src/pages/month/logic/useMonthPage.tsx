@@ -88,7 +88,7 @@ export function useMonthPage(month: string) {
     }),
     keyHelper.accessor("description", {
       header: "Description",
-      meta: { align: "left" },
+      meta: { align: "left", mobile: "stack" },
       cell: (info) => <span className={styles.clamp}>{info.getValue() || "—"}</span>,
     }),
     keyHelper.accessor("trackedMinutes", {
@@ -116,7 +116,7 @@ export function useMonthPage(month: string) {
     }),
     keyHelper.accessor("notes", {
       header: "Notes",
-      meta: { align: "left" },
+      meta: { align: "left", mobile: "stack" },
       cell: (info) => <span className={styles.notes}>{info.getValue() || "—"}</span>,
     }),
     keyHelper.display({
@@ -154,7 +154,7 @@ export function useMonthPage(month: string) {
     }),
     dailyHelper.accessor("description", {
       header: "Description",
-      meta: { align: "left" },
+      meta: { align: "left", mobile: "stack" },
       cell: (info) => {
         const row = info.row.original;
         const refs = [...row.repos, ...row.branches].slice(0, 3);

@@ -127,12 +127,40 @@
 }
 
 @media (max-width: 640px) {
+  .page {
+    padding: var(--space-400) var(--space-300) var(--space-800);
+  }
+
   .header {
     flex-direction: column;
+    gap: var(--space-300);
+    margin-bottom: var(--space-400);
+  }
+
+  .saveBar {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .saveBar > button {
+    flex: 1;
+  }
+
+  .dirty {
+    flex-basis: 100%;
   }
 
   .grid2,
+  .grid3,
   .historyRow {
     grid-template-columns: 1fr;
+  }
+
+  .historyAction > button {
+    width: 100%;
+  }
+
+  .connection {
+    max-width: none;
   }
 }

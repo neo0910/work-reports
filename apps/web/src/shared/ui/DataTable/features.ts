@@ -13,5 +13,5 @@ export const dataTableFeatures = tableFeatures({
     alphanumeric: sortFn_alphanumeric,
     text: sortFn_text,
   },
-  columnMeta: {} as { align?: "left" | "right" | "center" },
+  columnMeta: {} as { align?: "left" | "right" | "center"; mobile?: "stack"; label?: string },
 });

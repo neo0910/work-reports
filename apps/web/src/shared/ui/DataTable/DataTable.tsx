@@ -49,11 +49,21 @@ export function DataTable<TData extends object>(props: DataTableProps<TData>) {
           ) : (
             table.getRowModel().rows.map((row) => (
               <tr key={row.id} className={styles.row}>
-                {row.getAllCells().map((cell) => (
-                  <td key={cell.id} className={getCellClasses(cell.column.columnDef.meta?.align)}>
-                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                  </td>
-                ))}
+                {row.getAllCells().map((cell) => {
+                  const meta = cell.column.columnDef.meta;
+                  const header = cell.column.columnDef.header;
+                  const label = meta?.label ?? (typeof header === "string" ? header : "");
+                  return (
+                    <td
+                      key={cell.id}
+                      className={getCellClasses(meta?.align)}
+                      data-label={label || undefined}
+                      data-mobile={meta?.mobile}
+                    >
+                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                    </td>
+                  );
+                })}
               </tr>
             ))
           )}

@@ -75,3 +75,13 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+@media (max-width: 420px) {
+  .summary {
+    gap: var(--space-200);
+  }
+
+  .stat {
+    padding: var(--space-200);
+  }
+}
