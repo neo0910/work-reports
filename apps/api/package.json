@@ -9,7 +9,12 @@
   "scripts": {
     "dev": "bun --watch src/server.ts",
     "start": "bun src/server.ts",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "bun src/db/migrate.ts",
     "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "drizzle-kit": "^0.31.11"
   },
   "dependencies": {
     "@hono/zod-validator": "^0.9.2",
