@@ -1,0 +1,20 @@
+{
+  "name": "work-reports",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:api": "bun run --filter @work-reports/api dev",
+    "dev:web": "bun run --filter @work-reports/web dev",
+    "build": "bun run --filter @work-reports/web build",
+    "typecheck": "bun run --filter '*' typecheck",
+    "test": "bun test"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "typescript": "^7.1.2"
+  }
+}
