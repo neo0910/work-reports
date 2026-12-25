@@ -7,7 +7,7 @@ import styles from "./AppShell.module.css";
 
 export function AppShell() {
   const connection = useConnection();
-  const { themeToggleLabel, themeIcon, toggleTheme } = useAppShell();
+  const { online, themeToggleLabel, themeIcon, toggleTheme } = useAppShell();
 
   if (!connection.token) {
     return <ConnectionGate />;
@@ -40,6 +40,11 @@ export function AppShell() {
           </Button>
         </div>
       </header>
+      {!online && (
+        <div className={styles.offlineBanner} role="status">
+          You are offline. Cached pages remain available, but report data cannot be loaded or saved.
+        </div>
+      )}
       <Outlet />
     </div>
   );

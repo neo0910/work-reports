@@ -9,16 +9,29 @@ function initialTheme(): Theme {
 
 export function useAppShell() {
   const [theme, setTheme] = useState<Theme>(initialTheme);
+  const [online, setOnline] = useState(() => (typeof navigator === "undefined" ? true : navigator.onLine));
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     localStorage.setItem(THEME_STORAGE_KEY, theme);
   }, [theme]);
 
+  useEffect(() => {
+    const handleOnline = () => setOnline(true);
+    const handleOffline = () => setOnline(false);
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+    };
+  }, []);
+
   const toggleTheme = () => setTheme((prev) => nextTheme(prev));
 
   return {
     theme,
+    online,
     toggleTheme,
     themeToggleLabel: theme === "dark" ? "Light mode" : "Dark mode",
     themeIcon: theme === "dark" ? "☀" : "☾",
