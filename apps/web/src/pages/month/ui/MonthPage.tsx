@@ -1,0 +1,217 @@
+import { Link, useParams } from "@tanstack/react-router";
+import { errorMessage } from "../../../shared/api/client";
+import { ActivityDialog } from "../../../features/activity-details";
+import { DailyEntryDialog } from "../../../features/daily-entry/ui/DailyEntryDialog";
+import { MonthKeyDialog } from "../../../features/month-key/ui/MonthKeyDialog";
+import { formatMinutes, formatSignedMinutes, formatUsd } from "../../../shared/lib/format";
+import { Badge } from "../../../shared/ui/Badge";
+import { Button } from "../../../shared/ui/Button";
+import { Card } from "../../../shared/ui/Card";
+import { DataTable } from "../../../shared/ui/DataTable";
+import { Dialog } from "../../../shared/ui/Dialog";
+import { Field } from "../../../shared/ui/Field";
+import { Input } from "../../../shared/ui/Input";
+import { useMonthPage } from "../logic/useMonthPage";
+import styles from "./MonthPage.module.css";
+
+export function MonthPage() {
+  const { month } = useParams({ from: "/months/$month" });
+  const page = useMonthPage(month);
+  const { report, isLoading, error, isLocked, statusLabel, statusTone, monthLabel } = page;
+
+  if (isLoading) {
+    return (
+      <main className={styles.page}>
+        <p className={styles.state}>Loading report…</p>
+      </main>
+    );
+  }
+
+  if (error || !report) {
+    return (
+      <main className={styles.page}>
+        <div className={styles.errorBox}>
+          <p>{error ? errorMessage(error) : `Failed to load report for ${month}.`}</p>
+          <Link to="/settings" className={styles.link}>
+            Open connection settings
+          </Link>
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <main className={styles.page}>
+      <Link to="/months" className={styles.backLink}>
+        ← All months
+      </Link>
+
+      <header className={styles.header}>
+        <div className={styles.heading}>
+          <div className={styles.titleRow}>
+            <h1 className={styles.title}>{monthLabel}</h1>
+            <Badge tone={statusTone}>{statusLabel}</Badge>
+          </div>
+          <p className={styles.subtitle}>
+            {report.rateUsdPerHour ? `$${report.rateUsdPerHour}/hour` : "No hourly rate configured"}
+            {report.invoiceNumber ? ` · Invoice ${report.invoiceNumber}` : ""}
+            {page.lockedAtLabel ? ` · Locked ${page.lockedAtLabel}` : ""}
+          </p>
+        </div>
+        <div className={styles.headerActions}>
+          {isLocked ? (
+            <Button variant="secondary" onClick={page.unlock.openDialog}>
+              Unlock month
+            </Button>
+          ) : (
+            <Button onClick={page.lock.openDialog}>Lock month</Button>
+          )}
+        </div>
+      </header>
+
+      {isLocked && (
+        <div className={styles.lockedBanner}>
+          This month is locked. Totals come from the saved snapshot and all edits are disabled until you unlock it.
+        </div>
+      )}
+
+      <section className={styles.metrics} aria-label="Month totals">
+        <div className={styles.metric}>
+          <span className={styles.metricLabel}>Tracked</span>
+          <span className={styles.metricValue}>{formatMinutes(report.totals.trackedMinutes)}</span>
+          <span className={styles.metricHint}>from synced events</span>
+        </div>
+        <div className={styles.metric}>
+          <span className={styles.metricLabel}>Manual adjustments</span>
+          <span className={styles.metricValue}>{formatSignedMinutes(report.totals.manualMinutes)}</span>
+          <span className={styles.metricHint}>daily and monthly corrections</span>
+        </div>
+        <div className={styles.metric}>
+          <span className={styles.metricLabel}>Billed</span>
+          <span className={styles.metricValue}>{formatMinutes(report.totals.billedMinutes)}</span>
+          <span className={styles.metricHint}>tracked + manual</span>
+        </div>
+        <div className={`${styles.metric} ${styles.metricAccent}`}>
+          <span className={styles.metricLabel}>Amount</span>
+          <span className={styles.metricValue}>{formatUsd(report.totals.amountUsd)}</span>
+          <span className={styles.metricHint}>sum of rounded rows</span>
+        </div>
+      </section>
+
+      <div className={styles.sections}>
+        <Card
+          title="Monthly summary"
+          description="One row per key. Description and title are shared; notes and manual minutes belong to this month."
+          actions={
+            !isLocked ? (
+              <Button size="sm" variant="secondary" onClick={page.openAddKey}>
+                Add monthly row
+              </Button>
+            ) : undefined
+          }
+          bodyClassName={styles.cardBodyFlush}
+        >
+          <DataTable
+            data={report.rows}
+            columns={page.keyColumns}
+            getRowId={(row) => row.key}
+            emptyMessage="No keys for this month."
+          />
+        </Card>
+
+        <Card
+          title="Daily breakdown"
+          description="Tracked time by day and key, with manual corrections, descriptions and activity details."
+          actions={
+            !isLocked ? (
+              <Button size="sm" variant="secondary" onClick={page.openAddDaily}>
+                Add daily adjustment
+              </Button>
+            ) : undefined
+          }
+          bodyClassName={styles.cardBodyFlush}
+        >
+          <DataTable
+            data={report.daily}
+            columns={page.dailyColumns}
+            getRowId={(row) => `${row.date}|${row.key}`}
+            emptyMessage="No daily rows for this month."
+          />
+        </Card>
+      </div>
+
+      <MonthKeyDialog
+        month={month}
+        open={page.keyDialog.open}
+        row={page.keyDialog.row}
+        onOpenChange={page.keyDialog.onOpenChange}
+      />
+
+      <DailyEntryDialog
+        month={month}
+        open={page.dailyDialog.open}
+        row={page.dailyDialog.row}
+        onOpenChange={page.dailyDialog.onOpenChange}
+      />
+
+      <ActivityDialog
+        open={page.activityDialog.open}
+        onOpenChange={page.activityDialog.onOpenChange}
+        label={page.activityDialog.label}
+        activity={page.activityDialog.activity}
+      />
+
+      <Dialog
+        open={page.lock.isOpen}
+        onOpenChange={page.lock.setOpen}
+        title={`Lock ${monthLabel}`}
+        description="A snapshot of the report is stored and edits are disabled until the month is unlocked."
+        size="sm"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => page.lock.setOpen(false)} disabled={page.lock.saving}>
+              Cancel
+            </Button>
+            <Button onClick={page.lock.confirm} disabled={page.lock.saving}>
+              {page.lock.saving ? "Locking…" : "Lock month"}
+            </Button>
+          </>
+        }
+      >
+        <div className={styles.dialogBody}>
+          <Field label="Invoice number" hint="Optional. Shown on the report header.">
+            <Input
+              value={page.lock.invoiceNumber}
+              onChange={(event) => page.lock.setInvoiceNumber(event.target.value)}
+              placeholder="INV-2026-12"
+            />
+          </Field>
+          {page.lock.error && <p className={styles.dialogError}>{page.lock.error}</p>}
+        </div>
+      </Dialog>
+
+      <Dialog
+        open={page.unlock.isOpen}
+        onOpenChange={page.unlock.setOpen}
+        title={`Unlock ${monthLabel}`}
+        description="The saved snapshot will be discarded and totals will be recomputed from current data."
+        size="sm"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => page.unlock.setOpen(false)} disabled={page.unlock.saving}>
+              Cancel
+            </Button>
+            <Button variant="danger" onClick={page.unlock.confirm} disabled={page.unlock.saving}>
+              {page.unlock.saving ? "Unlocking…" : "Unlock month"}
+            </Button>
+          </>
+        }
+      >
+        <div className={styles.dialogBody}>
+          <p className={styles.dialogText}>You will be able to edit this month again after unlocking.</p>
+          {page.unlock.error && <p className={styles.dialogError}>{page.unlock.error}</p>}
+        </div>
+      </Dialog>
+    </main>
+  );
+}

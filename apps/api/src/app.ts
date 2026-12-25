@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { zValidator } from "@hono/zod-validator";
 import { Hono, type Context } from "hono";
+import { cors } from "hono/cors";
 import { z } from "zod";
 import {
   configSchema,
@@ -67,7 +68,29 @@ function eventHash(e: EventInput): string {
   return createHash("sha256").update(JSON.stringify(parts)).digest("hex");
 }
 
+const DEFAULT_CORS_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:4173", "https://neo0910.github.io"];
+
+function allowedOrigins(): string[] {
+  const raw = process.env.CORS_ORIGINS;
+  if (!raw) return DEFAULT_CORS_ORIGINS;
+  return raw.split(",").map((origin) => origin.trim()).filter(Boolean);
+}
+
 const app = new Hono().basePath("/api");
+
+app.use(
+  "/*",
+  cors({
+    origin: (origin) => {
+      const allowed = allowedOrigins();
+      if (allowed.includes("*")) return origin || "*";
+      return allowed.includes(origin) ? origin : undefined;
+    },
+    allowMethods: ["GET", "POST", "PUT", "OPTIONS"],
+    allowHeaders: ["Content-Type", "Authorization"],
+    maxAge: 600,
+  }),
+);
 
 app.get("/health", (c) => c.json({ ok: true }));
 

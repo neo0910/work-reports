@@ -1,0 +1,46 @@
+import { Link, Outlet } from "@tanstack/react-router";
+import { ConnectionGate } from "../../features/connection";
+import { useConnection } from "../../shared/api/ConnectionProvider";
+import { Button } from "../../shared/ui/Button";
+import { useAppShell } from "../logic/useAppShell";
+import styles from "./AppShell.module.css";
+
+export function AppShell() {
+  const connection = useConnection();
+  const { themeToggleLabel, themeIcon, toggleTheme } = useAppShell();
+
+  if (!connection.token) {
+    return <ConnectionGate />;
+  }
+
+  const activeLink = { className: `${styles.navLink} ${styles.navLinkActive}` };
+
+  return (
+    <div className={styles.shell}>
+      <header className={styles.header}>
+        <div className={styles.inner}>
+          <Link to="/months" className={styles.brand}>
+            <span className={styles.mark}>WR</span>
+            <span className={styles.brandText}>Work Reports</span>
+          </Link>
+          <nav className={styles.nav} aria-label="Main navigation">
+            <Link to="/months" className={styles.navLink} activeProps={activeLink}>
+              Months
+            </Link>
+            <Link to="/rules" className={styles.navLink} activeProps={activeLink}>
+              Rules
+            </Link>
+            <Link to="/settings" className={styles.navLink} activeProps={activeLink}>
+              Settings
+            </Link>
+          </nav>
+          <Button variant="ghost" size="sm" onClick={toggleTheme} aria-label={themeToggleLabel} title={themeToggleLabel}>
+            <span aria-hidden>{themeIcon}</span>
+            <span className={styles.themeLabel}>{themeToggleLabel}</span>
+          </Button>
+        </div>
+      </header>
+      <Outlet />
+    </div>
+  );
+}

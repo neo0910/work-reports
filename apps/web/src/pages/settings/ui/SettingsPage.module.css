@@ -1,0 +1,138 @@
+.page {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: var(--space-page-y) var(--space-page-x) var(--space-800);
+}
+
+.state {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.errorBox {
+  padding: var(--space-400);
+  border: 1px solid var(--color-danger-border);
+  border-radius: var(--radius-card);
+  background: var(--color-danger-soft);
+}
+
+.errorBox p {
+  margin: 0;
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-400);
+  margin-bottom: var(--space-500);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+}
+
+.subtitle {
+  margin: var(--space-200) 0 0;
+  color: var(--color-text-muted);
+}
+
+.saveBar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-200);
+  flex-shrink: 0;
+}
+
+.dirty {
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+}
+
+.message {
+  margin: 0 0 var(--space-400);
+  padding: var(--space-200) var(--space-300);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  font-size: var(--text-sm);
+}
+
+.success {
+  background: var(--color-success-soft);
+  border-color: var(--color-success-border);
+}
+
+.danger {
+  background: var(--color-danger-soft);
+  border-color: var(--color-danger-border);
+}
+
+.sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-500);
+}
+
+.grid2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-400);
+  align-items: start;
+}
+
+.grid3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-400);
+  align-items: start;
+}
+
+.empty {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.historyList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-300);
+}
+
+.historyRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  gap: var(--space-300);
+  align-items: end;
+}
+
+.historyAction {
+  display: flex;
+  padding-bottom: 2px;
+}
+
+.connection {
+  max-width: 560px;
+}
+
+@media (max-width: 900px) {
+  .grid3 {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .header {
+    flex-direction: column;
+  }
+
+  .grid2,
+  .historyRow {
+    grid-template-columns: 1fr;
+  }
+}

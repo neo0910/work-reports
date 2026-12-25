@@ -35,6 +35,14 @@ bun run sync:status
 
 The CLI reads `API_URL` (default `http://localhost:3000`) and `API_TOKEN` from the environment, then `apps/cli/.env`, then `apps/api/.env` (for local development). See `apps/cli/.env.example`.
 
+## Web app
+
+Routes: `/months` (month list), `/months/:month` (monthly summary, daily breakdown, editing, lock/unlock), `/rules` (overrides, merge, drop) and `/settings` (rate, timezone and timezone history, tracking, API connection).
+
+The API URL and bearer token are stored in the browser (`localStorage`, key `work-reports.connection.v1`) and entered on the connection screen or in Settings. `VITE_API_URL` and `VITE_API_TOKEN` are only fallback defaults for local development; do not bake a real token into a public build. Theme preference is stored under `work-reports.theme`.
+
+To allow the browser to call the API from another origin, list the SPA origins in `CORS_ORIGINS` (comma-separated). Defaults: `http://localhost:5173`, `http://127.0.0.1:5173`, `http://localhost:4173`, `https://neo0910.github.io`. Use `*` to allow any origin.
+
 ## Environment
 
 `apps/api/.env` (not committed):
@@ -42,4 +50,5 @@ The CLI reads `API_URL` (default `http://localhost:3000`) and `API_TOKEN` from t
 ```
 DATABASE_URL=postgresql://...
 API_TOKEN=...
+# optional: CORS_ORIGINS=http://localhost:5173,https://neo0910.github.io
 ```
