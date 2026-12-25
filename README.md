@@ -43,6 +43,14 @@ The API URL and bearer token are stored in the browser (`localStorage`, key `wor
 
 To allow the browser to call the API from another origin, list the SPA origins in `CORS_ORIGINS` (comma-separated). Defaults: `http://localhost:5173`, `http://127.0.0.1:5173`, `http://localhost:4173`, `https://neo0910.github.io`. Use `*` to allow any origin.
 
+## Deployment
+
+- **API image**: `.github/workflows/api-image.yml` builds `apps/api/Dockerfile` on pushes to `main` and pushes `ghcr.io/neo0910/work-reports-api:latest` (plus a commit-SHA tag) to GHCR. The package must be public so the Droplet can pull it without registry credentials.
+- **Droplet**: run `scripts/deploy/bootstrap-droplet.sh` as root once. It creates the `deploy` user, installs Docker, adds the deploy public key and prepares `/opt/work-reports`.
+- **Droplet env**: `/opt/work-reports/.env` (not committed, `chmod 600`, owner `deploy`) holds `DATABASE_URL`, `API_TOKEN` and `CORS_ORIGINS`. `docker-compose.yml` binds the API to `127.0.0.1:3000` only.
+- **API deploy**: `.github/workflows/deploy-api.yml` copies `docker-compose.yml` to the Droplet and runs `docker compose pull api && docker compose up -d`. It uses the GitHub Environment `production` with secrets `SSH_HOST`, `SSH_USER`, `SSH_PRIVATE_KEY` and `SSH_KNOWN_HOSTS`.
+- **SPA**: `.github/workflows/web-pages.yml` builds the web app and publishes `apps/web/dist` to GitHub Pages at `/work-reports/` (with a `404.html` copy for SPA routes). In the repository settings, Pages must use `GitHub Actions` as the source.
+
 ## Environment
 
 `apps/api/.env` (not committed):

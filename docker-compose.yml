@@ -1,0 +1,16 @@
+services:
+  api:
+    image: ghcr.io/neo0910/work-reports-api:latest
+    container_name: work-reports-api
+    restart: unless-stopped
+    pull_policy: always
+    env_file: .env
+    environment:
+      PORT: 3000
+    ports:
+      - "127.0.0.1:3000:3000"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
