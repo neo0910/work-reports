@@ -56,9 +56,11 @@ To allow the browser to call the API from another origin, list the SPA origins i
 
 - Tracked time is bucketed into local days using the configured timezone and `timezone_history`; a day's seconds are converted to whole minutes rounded up.
 - Monthly tracked minutes are the sum of daily tracked values. Manual adjustments can be positive or negative at the daily and monthly level.
-- `amountUsd` per row is `billedMinutes / 60 * rate_usd_per_hour`, rounded to cents. The month amount is the sum of rounded row amounts.
-- Invoices are locked with a snapshot; while locked, edits return `409`.
-- `Shipping, USD` and a separate invoice total are not implemented yet.
+- `amountUsd` per row is `billedMinutes / 60 * rate_usd_per_hour`, rounded to cents for display only. The month time amount is computed once from the total billed minutes (`round2(totalBilledMinutes / 60 * rate)`), so it is not affected by per-row rounding; for December 2026 that is `$2,385.77` instead of the sum of rounded rows (`$2,385.75`).
+- `Shipping, USD` is stored per month in integer cents (`months.shipping_cents`) and edited from the month page (`PUT /api/months/:month/shipping`). The invoice total is `round2(timeAmount + shipping)`. December 2026 has `$10.00` shipping, so the invoice total is `$2,395.77`.
+- Invoices are locked with a snapshot, including shipping and the invoice total; while locked, edits and shipping changes return `409`.
+- Zero-billed keys with daily rows are kept in the report and shown in the monthly table. Negative billed rows and amounts are highlighted in red.
+- Monthly `Notes` are manual overrides when present; otherwise they are generated from daily rows as `Dec 6 · 1:59 · 17:31–19:57 · Description`. The edit dialog shows the generated text when a row has one.
 
 ## Connecting the browser
 
@@ -110,7 +112,5 @@ API_TOKEN=...
 
 ## Not implemented yet
 
-- `Shipping, USD`, invoice subtotal and invoice total.
-- December 2026 row-by-row reconciliation against the corrected manual data.
-- Generating monthly notes from daily descriptions.
 - Stable custom API URL instead of the Quick Tunnel.
+- The local event cursor can lag behind `~/.work-reporter/events-2026-12.jsonl`; run `bun run sync` to ingest newer events (this changes report totals).

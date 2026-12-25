@@ -75,6 +75,7 @@ export function useMonthKeyDialog({ month, open, onOpenChange, row }: MonthKeyDi
     description,
     manualMinutes,
     notes,
+    generatedNotes: row?.generatedNotes ?? "",
     error,
     saving,
     setKey,

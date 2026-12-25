@@ -102,11 +102,6 @@
   background: var(--color-surface-raised);
 }
 
-.metricAccent {
-  border-color: var(--color-accent-border);
-  background: var(--color-accent-soft);
-}
-
 .metricLabel {
   color: var(--color-text-muted);
   font-size: var(--text-sm);
@@ -123,6 +118,42 @@
 .metricHint {
   color: var(--color-text-muted);
   font-size: var(--text-sm);
+}
+
+.invoicePanel {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-300);
+  margin-bottom: var(--space-500);
+}
+
+.invoiceItem {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-100);
+  padding: var(--space-400);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface-raised);
+}
+
+.invoiceTotal {
+  border-color: var(--color-accent-border);
+  background: var(--color-accent-soft);
+}
+
+.invoiceValueRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-200);
+}
+
+.invoiceValue {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+  font-variant-numeric: tabular-nums;
 }
 
 .sections {
@@ -297,15 +328,25 @@
 
   .metrics {
     gap: var(--space-200);
-    margin-bottom: var(--space-400);
+    margin-bottom: var(--space-200);
   }
 
   .metric {
     padding: var(--space-300);
   }
 
-  .metricValue {
+  .metricValue,
+  .invoiceValue {
     font-size: var(--text-xl);
+  }
+
+  .invoicePanel {
+    gap: var(--space-200);
+    margin-bottom: var(--space-400);
+  }
+
+  .invoiceItem {
+    padding: var(--space-300);
   }
 
   .panelToolbar {

@@ -2,6 +2,7 @@ import { Link, useParams } from "@tanstack/react-router";
 import { errorMessage } from "../../../shared/api/client";
 import { ActivityDialog } from "../../../features/activity-details";
 import { DailyEntryDialog } from "../../../features/daily-entry/ui/DailyEntryDialog";
+import { InvoiceShippingDialog } from "../../../features/invoice-shipping/ui/InvoiceShippingDialog";
 import { MonthKeyDialog } from "../../../features/month-key/ui/MonthKeyDialog";
 import { formatMinutes, formatSignedMinutes, formatUsd } from "../../../shared/lib/format";
 import { Badge } from "../../../shared/ui/Badge";
@@ -92,10 +93,29 @@ export function MonthPage() {
           <span className={styles.metricValue}>{formatMinutes(report.totals.billedMinutes)}</span>
           <span className={styles.metricHint}>tracked + manual</span>
         </div>
-        <div className={`${styles.metric} ${styles.metricAccent}`}>
-          <span className={styles.metricLabel}>Amount</span>
+        <div className={styles.metric}>
+          <span className={styles.metricLabel}>Time amount</span>
           <span className={styles.metricValue}>{formatUsd(report.totals.amountUsd)}</span>
-          <span className={styles.metricHint}>sum of rounded rows</span>
+          <span className={styles.metricHint}>billed time × hourly rate</span>
+        </div>
+      </section>
+
+      <section className={styles.invoicePanel} aria-label="Invoice totals">
+        <div className={styles.invoiceItem}>
+          <span className={styles.metricLabel}>Shipping, USD</span>
+          <span className={styles.invoiceValueRow}>
+            <span className={styles.invoiceValue}>{formatUsd(report.totals.shippingUsd)}</span>
+            {!isLocked && (
+              <Button size="sm" variant="secondary" onClick={page.openShipping}>
+                Edit
+              </Button>
+            )}
+          </span>
+        </div>
+        <div className={`${styles.invoiceItem} ${styles.invoiceTotal}`}>
+          <span className={styles.metricLabel}>Invoice total</span>
+          <span className={styles.invoiceValue}>{formatUsd(report.totals.totalUsd)}</span>
+          <span className={styles.metricHint}>time amount + shipping</span>
         </div>
       </section>
 
@@ -174,6 +194,13 @@ export function MonthPage() {
         onOpenChange={page.dailyDialog.onOpenChange}
       />
 
+      <InvoiceShippingDialog
+        month={month}
+        open={page.shippingDialog.open}
+        onOpenChange={page.shippingDialog.onOpenChange}
+        shippingUsd={report.totals.shippingUsd}
+      />
+
       <ActivityDialog
         open={page.activityDialog.open}
         onOpenChange={page.activityDialog.onOpenChange}
@@ -206,6 +233,10 @@ export function MonthPage() {
               placeholder="INV-2026-12"
             />
           </Field>
+          <p className={styles.dialogText}>
+            Invoice total: {formatUsd(report.totals.totalUsd)} (time {formatUsd(report.totals.amountUsd)} + shipping{" "}
+            {formatUsd(report.totals.shippingUsd)}).
+          </p>
           {page.lock.error && <p className={styles.dialogError}>{page.lock.error}</p>}
         </div>
       </Dialog>

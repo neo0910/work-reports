@@ -64,6 +64,7 @@ export const months = pgTable("months", {
   month: text("month").primaryKey(),
   status: text("status").notNull().default("open"),
   invoiceNumber: text("invoice_number"),
+  shippingCents: integer("shipping_cents").notNull().default(0),
   lockedAt: timestamp("locked_at", { withTimezone: true }),
   snapshot: jsonb("snapshot").$type<unknown>(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),

@@ -9,6 +9,7 @@ import {
 } from "@work-reports/core";
 import { db } from "./db.ts";
 import { config as configTable, dailyEntries, events, keyMeta, monthKeys, months } from "./db/schema.ts";
+import { billingTotals, generateMonthlyNotes, round2, shippingCentsFromUsd } from "./report-logic.ts";
 
 const HOUR = 3_600_000;
 const DEFAULT_TIME_ZONE = "Europe/Minsk";
@@ -34,10 +35,6 @@ export function monthRange(month: string): { start: number; end: number } {
   return { start: Date.UTC(year, mon - 1, 1) - 36 * HOUR, end: Date.UTC(year, mon, 1) + 36 * HOUR };
 }
 
-function round2(n: number): number {
-  return Math.round(n * 100) / 100;
-}
-
 export type ReportRow = {
   key: string;
   title: string;
@@ -48,6 +45,7 @@ export type ReportRow = {
   hours: string;
   amountUsd: number;
   notes: string;
+  generatedNotes: string;
 };
 
 export type ReportDaily = {
@@ -69,7 +67,14 @@ export type MonthReport = {
   invoiceNumber: string | null;
   lockedAt: string | null;
   rateUsdPerHour: number;
-  totals: { trackedMinutes: number; manualMinutes: number; billedMinutes: number; amountUsd: number };
+  totals: {
+    trackedMinutes: number;
+    manualMinutes: number;
+    billedMinutes: number;
+    amountUsd: number;
+    shippingUsd: number;
+    totalUsd: number;
+  };
   rows: ReportRow[];
   daily: ReportDaily[];
 };
@@ -173,8 +178,9 @@ export async function computeMonthReport(month: string): Promise<MonthReport> {
     });
   }
   daily.sort((a, b) => a.date.localeCompare(b.date) || a.key.localeCompare(b.key, "en", { numeric: true }));
+  const generatedNotes = generateMonthlyNotes(daily);
 
-  const keys = new Set<string>([...byKey.keys(), ...notesByKey.keys()]);
+  const keys = new Set<string>([...byKey.keys(), ...notesByKey.keys(), ...generatedNotes.keys()]);
   const rows: ReportRow[] = [...keys]
     .map((key) => {
       const acc = byKey.get(key) ?? { trackedMinutes: 0, manualMinutes: 0 };
@@ -190,20 +196,21 @@ export async function computeMonthReport(month: string): Promise<MonthReport> {
         hours: hours(billedMinutes),
         amountUsd: round2((billedMinutes / 60) * rate),
         notes: notesByKey.get(key) ?? "",
+        generatedNotes: generatedNotes.get(key) ?? "",
       };
     })
-    .filter((r) => r.billedMinutes !== 0 || r.notes)
+    .filter((r) => r.billedMinutes !== 0 || r.notes || r.generatedNotes)
     .sort((a, b) => a.key.localeCompare(b.key, "en", { numeric: true }));
 
-  const totals = rows.reduce(
+  const minutes = rows.reduce(
     (t, r) => ({
       trackedMinutes: t.trackedMinutes + r.trackedMinutes,
       manualMinutes: t.manualMinutes + r.manualMinutes,
       billedMinutes: t.billedMinutes + r.billedMinutes,
-      amountUsd: round2(t.amountUsd + r.amountUsd),
     }),
-    { trackedMinutes: 0, manualMinutes: 0, billedMinutes: 0, amountUsd: 0 },
+    { trackedMinutes: 0, manualMinutes: 0, billedMinutes: 0 },
   );
+  const money = billingTotals(minutes.billedMinutes, rate, monthRow?.shippingCents ?? 0);
 
   return {
     month,
@@ -211,16 +218,40 @@ export async function computeMonthReport(month: string): Promise<MonthReport> {
     invoiceNumber: monthRow?.invoiceNumber ?? null,
     lockedAt: monthRow?.lockedAt ? monthRow.lockedAt.toISOString() : null,
     rateUsdPerHour: rate,
-    totals,
+    totals: { ...minutes, ...money },
     rows,
     daily,
   };
 }
 
+function normalizeStoredReport(report: MonthReport): MonthReport {
+  const generated = generateMonthlyNotes(report.daily ?? []);
+  const shippingUsd = typeof report.totals.shippingUsd === "number" ? report.totals.shippingUsd : 0;
+  const totalUsd =
+    typeof report.totals.totalUsd === "number" ? report.totals.totalUsd : round2(report.totals.amountUsd + shippingUsd);
+  return {
+    ...report,
+    totals: { ...report.totals, shippingUsd, totalUsd },
+    rows: report.rows.map((row) => ({
+      ...row,
+      generatedNotes: row.generatedNotes ?? generated.get(row.key) ?? "",
+    })),
+  };
+}
+
 export async function getMonthReport(month: string): Promise<MonthReport> {
   const row = await getMonthStatus(month);
-  if (row && row.status !== "open" && row.snapshot) return row.snapshot as MonthReport;
+  if (row && row.status !== "open" && row.snapshot) return normalizeStoredReport(row.snapshot as MonthReport);
   return computeMonthReport(month);
+}
+
+export async function updateMonthShipping(month: string, shippingUsd: number): Promise<void> {
+  const now = new Date();
+  const shippingCents = shippingCentsFromUsd(shippingUsd);
+  await db
+    .insert(months)
+    .values({ month, status: "open", shippingCents, updatedAt: now })
+    .onConflictDoUpdate({ target: months.month, set: { shippingCents, updatedAt: now } });
 }
 
 export async function lockMonth(month: string, invoiceNumber?: string): Promise<MonthReport> {

@@ -22,6 +22,7 @@ import {
   saveConfigData,
   timeZoneOf,
   unlockMonth,
+  updateMonthShipping,
 } from "./report.ts";
 
 const jsonError = (result: { success: boolean; error?: unknown }, c: Context) => {
@@ -51,6 +52,7 @@ const keyMetaBody = z.object({
   source: z.enum(["manual", "auto", "linear"]).optional(),
 });
 const lockBody = z.object({ invoiceNumber: z.string().max(50).optional() });
+const shippingBody = z.object({ shippingUsd: z.number().finite().min(0).max(1_000_000) });
 
 function eventHash(e: EventInput): string {
   const parts = [
@@ -165,6 +167,19 @@ app.post("/months/:month/lock", zValidator("param", monthParam, jsonError), zVal
   const report = await lockMonth(month, invoiceNumber);
   return c.json(report);
 });
+
+app.put(
+  "/months/:month/shipping",
+  zValidator("param", monthParam, jsonError),
+  zValidator("json", shippingBody, jsonError),
+  async (c) => {
+    const { month } = c.req.valid("param");
+    const { shippingUsd } = c.req.valid("json");
+    if (await isMonthLocked(month)) return c.json({ error: "Month is locked" }, 409);
+    await updateMonthShipping(month, shippingUsd);
+    return c.json(await getMonthReport(month));
+  },
+);
 
 app.post("/months/:month/unlock", zValidator("param", monthParam, jsonError), async (c) => {
   const { month } = c.req.valid("param");

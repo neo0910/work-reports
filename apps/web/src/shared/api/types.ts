@@ -21,6 +21,7 @@ export type ReportRow = {
   hours: string;
   amountUsd: number;
   notes: string;
+  generatedNotes: string;
 };
 
 export type ReportDaily = {
@@ -47,6 +48,8 @@ export type MonthReport = {
     manualMinutes: number;
     billedMinutes: number;
     amountUsd: number;
+    shippingUsd: number;
+    totalUsd: number;
   };
   rows: ReportRow[];
   daily: ReportDaily[];

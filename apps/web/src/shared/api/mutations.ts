@@ -24,6 +24,11 @@ export type KeyMetaInput = {
   description?: string;
 };
 
+export type ShippingInput = {
+  month: string;
+  shippingUsd: number;
+};
+
 export function useUpdateDailyEntry() {
   const client = useApi();
   const qc = useQueryClient();
@@ -79,6 +84,26 @@ export function useUpdateKeyMeta() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["month"] });
+    },
+  });
+}
+
+export function useUpdateShipping() {
+  const client = useApi();
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (params: ShippingInput) => {
+      const res = await client.api.months[":month"].shipping.$put({
+        param: { month: params.month },
+        json: { shippingUsd: params.shippingUsd },
+      });
+      if (!res.ok) throw apiError(res.status, "Saving shipping");
+      return res.json();
+    },
+    onSuccess: (_data, params) => {
+      qc.invalidateQueries({ queryKey: queryKeys.report(params.month) });
+      qc.invalidateQueries({ queryKey: queryKeys.months });
     },
   });
 }

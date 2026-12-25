@@ -1,0 +1,1 @@
+ALTER TABLE "months" ADD COLUMN "shipping_cents" integer DEFAULT 0 NOT NULL;

@@ -34,6 +34,7 @@ export function useMonthPage(month: string) {
   const [activityDialog, setActivityDialog] = useState<ActivityState>({ open: false, label: "", activity: null });
   const [lockDialogOpen, setLockDialogOpen] = useState(false);
   const [unlockDialogOpen, setUnlockDialogOpen] = useState(false);
+  const [shippingDialogOpen, setShippingDialogOpen] = useState(false);
   const [invoiceNumber, setInvoiceNumber] = useState("");
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -107,17 +108,31 @@ export function useMonthPage(month: string) {
     keyHelper.accessor("billedMinutes", {
       header: "Billed",
       meta: { align: "right" },
-      cell: (info) => formatMinutes(info.getValue()),
+      cell: (info) => {
+        const value = info.getValue();
+        return <span className={value < 0 ? styles.negative : undefined}>{formatMinutes(value)}</span>;
+      },
     }),
     keyHelper.accessor("amountUsd", {
       header: "Amount",
       meta: { align: "right" },
-      cell: (info) => formatUsd(info.getValue()),
+      cell: (info) => {
+        const value = info.getValue();
+        return <span className={value < 0 ? styles.negative : undefined}>{formatUsd(value)}</span>;
+      },
     }),
     keyHelper.accessor("notes", {
       header: "Notes",
       meta: { align: "left", mobile: "stack" },
-      cell: (info) => <span className={styles.notes}>{info.getValue() || "—"}</span>,
+      cell: (info) => {
+        const row = info.row.original;
+        const text = row.notes || row.generatedNotes || "";
+        return (
+          <span className={styles.notes} title={text || undefined}>
+            {text || "—"}
+          </span>
+        );
+      },
     }),
     keyHelper.display({
       id: "actions",
@@ -184,12 +199,18 @@ export function useMonthPage(month: string) {
     dailyHelper.accessor("billedMinutes", {
       header: "Billed",
       meta: { align: "right" },
-      cell: (info) => formatMinutes(info.getValue()),
+      cell: (info) => {
+        const value = info.getValue();
+        return <span className={value < 0 ? styles.negative : undefined}>{formatMinutes(value)}</span>;
+      },
     }),
     dailyHelper.accessor("amountUsd", {
       header: "Amount",
       meta: { align: "right" },
-      cell: (info) => formatUsd(info.getValue()),
+      cell: (info) => {
+        const value = info.getValue();
+        return <span className={value < 0 ? styles.negative : undefined}>{formatUsd(value)}</span>;
+      },
     }),
     dailyHelper.display({
       id: "activity",
@@ -291,6 +312,11 @@ export function useMonthPage(month: string) {
       openDialog: openUnlockDialog,
       confirm: confirmUnlock,
     },
+    shippingDialog: {
+      open: shippingDialogOpen,
+      onOpenChange: setShippingDialogOpen,
+    },
+    openShipping: () => setShippingDialogOpen(true),
     formatSignedMinutes,
   };
 }

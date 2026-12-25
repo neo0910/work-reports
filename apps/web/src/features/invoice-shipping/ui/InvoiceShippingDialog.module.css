@@ -1,0 +1,14 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-400);
+}
+
+.error {
+  margin: 0;
+  padding: var(--space-200) var(--space-300);
+  border: 1px solid var(--color-danger-border);
+  border-radius: var(--radius-control);
+  background: var(--color-danger-soft);
+  font-size: var(--text-sm);
+}

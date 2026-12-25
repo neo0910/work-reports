@@ -16,6 +16,7 @@ export function MonthKeyDialog(props: MonthKeyDialogProps) {
     description,
     manualMinutes,
     notes,
+    generatedNotes,
     error,
     saving,
     setKey,
@@ -68,10 +69,15 @@ export function MonthKeyDialog(props: MonthKeyDialogProps) {
               onChange={(event) => setManualMinutes(event.target.value)}
             />
           </Field>
-          <Field label="Notes" hint="Free-form monthly notes, for example PR links or meeting details.">
+          <Field label="Notes" hint="Manual monthly notes. Leave empty to auto-generate from daily rows.">
             <Textarea value={notes} onChange={(event) => setNotes(event.target.value)} rows={3} />
           </Field>
         </div>
+        {generatedNotes && (
+          <Field label="Generated from daily rows" hint="Shown in the monthly table when manual notes are empty.">
+            <div className={styles.generatedNotes}>{generatedNotes}</div>
+          </Field>
+        )}
         {error && <p className={styles.error}>{error}</p>}
       </div>
     </Dialog>
