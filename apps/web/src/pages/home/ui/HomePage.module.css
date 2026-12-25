@@ -1,0 +1,17 @@
+.root {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: var(--space-page-y) var(--space-page-x);
+}
+
+.title {
+  margin: 0 0 var(--space-stack-sm);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+}
+
+.subtitle {
+  margin: 0;
+  color: var(--color-text-muted);
+}

@@ -1,0 +1,66 @@
+/* Level 2: semantic tokens. Components use only these names; values switch with data-theme on <html>. */
+:root,
+[data-theme="light"] {
+  --color-bg: var(--color-white-100);
+  --color-surface: var(--color-white-300);
+  --color-surface-raised: var(--color-white-200);
+  --color-border: var(--color-neutral-300);
+  --color-border-strong: var(--color-neutral-400);
+  --color-text: var(--color-neutral-900);
+  --color-text-muted: var(--color-neutral-600);
+  --color-text-inverse: var(--color-white-100);
+  --color-accent: var(--color-blue-600);
+  --color-accent-hover: var(--color-blue-700);
+  --color-accent-text: var(--color-white-100);
+  --color-danger: var(--color-red-600);
+  --color-danger-text: var(--color-white-100);
+  --color-success: var(--color-green-600);
+  --color-success-text: var(--color-white-100);
+  --color-focus-ring: var(--color-blue-400);
+  --color-selection-bg: var(--color-blue-200);
+
+  --radius-control: var(--radius-200);
+  --radius-card: var(--radius-300);
+  --radius-dialog: var(--radius-400);
+
+  --space-inline-sm: var(--space-100);
+  --space-inline-md: var(--space-200);
+  --space-inline-lg: var(--space-300);
+  --space-stack-sm: var(--space-200);
+  --space-stack-md: var(--space-400);
+  --space-stack-lg: var(--space-600);
+  --space-page-x: var(--space-400);
+  --space-page-y: var(--space-600);
+
+  --font-body: var(--font-family-sans);
+  --font-code: var(--font-family-mono);
+  --text-sm: var(--font-size-200);
+  --text-md: var(--font-size-300);
+  --text-lg: var(--font-size-400);
+  --text-xl: var(--font-size-500);
+  --weight-regular: var(--font-weight-400);
+  --weight-medium: var(--font-weight-500);
+  --weight-bold: var(--font-weight-600);
+  --leading-tight: var(--line-height-100);
+  --leading-normal: var(--line-height-200);
+}
+
+[data-theme="dark"] {
+  --color-bg: var(--color-neutral-1000);
+  --color-surface: var(--color-neutral-900);
+  --color-surface-raised: var(--color-neutral-800);
+  --color-border: var(--color-neutral-700);
+  --color-border-strong: var(--color-neutral-600);
+  --color-text: var(--color-neutral-100);
+  --color-text-muted: var(--color-neutral-400);
+  --color-text-inverse: var(--color-neutral-1000);
+  --color-accent: var(--color-blue-400);
+  --color-accent-hover: var(--color-blue-300);
+  --color-accent-text: var(--color-neutral-1000);
+  --color-danger: var(--color-red-400);
+  --color-danger-text: var(--color-neutral-1000);
+  --color-success: var(--color-green-400);
+  --color-success-text: var(--color-neutral-1000);
+  --color-focus-ring: var(--color-blue-500);
+  --color-selection-bg: var(--color-blue-800);
+}

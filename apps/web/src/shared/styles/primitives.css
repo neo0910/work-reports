@@ -1,0 +1,91 @@
+/* Level 1: primitive tokens. Raw palette values only; no component reads these directly. */
+:root {
+  /* Colors: red, white and neutral ramps, 100..1000 */
+  --color-red-100: #fff1f0;
+  --color-red-200: #ffd6d3;
+  --color-red-300: #ffb3ad;
+  --color-red-400: #ff8a82;
+  --color-red-500: #f65f55;
+  --color-red-600: #dc4439;
+  --color-red-700: #b8342b;
+  --color-red-800: #8f2922;
+  --color-red-900: #661d18;
+  --color-red-1000: #3d100d;
+
+  --color-white-100: #ffffff;
+  --color-white-200: #fafbfc;
+  --color-white-300: #f4f6f8;
+  --color-white-400: #eceff2;
+  --color-white-500: #e1e5ea;
+  --color-white-600: #d3d8df;
+  --color-white-700: #c2c9d2;
+  --color-white-800: #aeb7c2;
+  --color-white-900: #98a3b0;
+  --color-white-1000: #818d9c;
+
+  --color-neutral-100: #f7f8fa;
+  --color-neutral-200: #e9ecf0;
+  --color-neutral-300: #d5dae1;
+  --color-neutral-400: #b6bec9;
+  --color-neutral-500: #8c97a6;
+  --color-neutral-600: #667181;
+  --color-neutral-700: #4c5664;
+  --color-neutral-800: #343c48;
+  --color-neutral-900: #1f252e;
+  --color-neutral-1000: #0f1318;
+
+  --color-blue-100: #eef5ff;
+  --color-blue-200: #d6e6ff;
+  --color-blue-300: #b3d1ff;
+  --color-blue-400: #85b5ff;
+  --color-blue-500: #4f95f7;
+  --color-blue-600: #2f78df;
+  --color-blue-700: #1f5fbc;
+  --color-blue-800: #194a94;
+  --color-blue-900: #13376d;
+  --color-blue-1000: #0c2347;
+
+  --color-green-100: #ecfdf3;
+  --color-green-200: #cdf7de;
+  --color-green-300: #a4eec3;
+  --color-green-400: #6fdfa0;
+  --color-green-500: #3cc57c;
+  --color-green-600: #27a563;
+  --color-green-700: #1d824f;
+  --color-green-800: #16633d;
+  --color-green-900: #0f4429;
+  --color-green-1000: #082617;
+
+  /* Spacing: numeric scale, pixel values */
+  --space-100: 4px;
+  --space-200: 8px;
+  --space-300: 12px;
+  --space-400: 16px;
+  --space-500: 24px;
+  --space-600: 32px;
+  --space-700: 48px;
+  --space-800: 64px;
+
+  /* Radii: numeric scale, pixel values */
+  --radius-100: 4px;
+  --radius-200: 8px;
+  --radius-300: 12px;
+  --radius-400: 16px;
+  --radius-500: 24px;
+  --radius-full: 9999px;
+
+  /* Typography */
+  --font-family-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-family-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-size-100: 0.75rem;
+  --font-size-200: 0.875rem;
+  --font-size-300: 1rem;
+  --font-size-400: 1.25rem;
+  --font-size-500: 1.5rem;
+  --font-size-600: 2rem;
+  --font-weight-400: 400;
+  --font-weight-500: 500;
+  --font-weight-600: 600;
+  --line-height-100: 1.25;
+  --line-height-200: 1.5;
+}
