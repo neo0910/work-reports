@@ -1,0 +1,14 @@
+{
+  "name": "@work-reports/cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "work-reports-sync": "./src/index.ts"
+  },
+  "scripts": {
+    "sync": "bun src/index.ts sync",
+    "status": "bun src/index.ts status",
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}

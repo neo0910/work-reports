@@ -8,6 +8,8 @@
   ],
   "scripts": {
     "dev:api": "bun run --filter @work-reports/api dev",
+    "sync": "bun apps/cli/src/index.ts sync",
+    "sync:status": "bun apps/cli/src/index.ts status",
     "dev:web": "bun run --filter @work-reports/web dev",
     "build": "bun run --filter @work-reports/web build",
     "typecheck": "bun run --filter '*' typecheck",

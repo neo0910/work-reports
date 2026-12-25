@@ -24,6 +24,13 @@
         "drizzle-kit": "^0.31.11",
       },
     },
+    "apps/cli": {
+      "name": "@work-reports/cli",
+      "version": "0.1.0",
+      "bin": {
+        "work-reports-sync": "./src/index.ts",
+      },
+    },
     "apps/web": {
       "name": "@work-reports/web",
       "version": "0.1.0",
@@ -234,6 +241,8 @@
     "@vitejs/plugin-react": ["@vitejs/plugin-react@6.4.0", "", { "dependencies": { "@rolldown/pluginutils": "^1.1.2" }, "peerDependencies": { "@rolldown/plugin-babel": "^0.1.7 || ^0.2.0 || ^0.3.0", "babel-plugin-react-compiler": "^1.0.0", "oxc-transform-react": ">=0.152.0 <0.165.0", "vite": "^8.0.0" }, "optionalPeers": ["@rolldown/plugin-babel", "babel-plugin-react-compiler", "oxc-transform-react"] }, "sha512-U2On1kEbvl6L9okr8m5FMTwYmw/FWRStnoiDDJ0LrQFX7MlwliwaauD8xlBwCRGc+GcqqNdymcKd0fdDpAnbfw=="],
 
     "@work-reports/api": ["@work-reports/api@workspace:apps/api"],
+
+    "@work-reports/cli": ["@work-reports/cli@workspace:apps/cli"],
 
     "@work-reports/core": ["@work-reports/core@workspace:packages/core"],
 
