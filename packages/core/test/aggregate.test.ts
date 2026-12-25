@@ -172,3 +172,35 @@ describe("optsFromConfig", () => {
     expect(fallback.overrides).toEqual([]);
   });
 });
+
+describe("timeZoneHistory", () => {
+  const SWITCH = Date.parse("2026-12-19T14:03:37.100Z");
+  const history = [{ before: SWITCH, timeZone: "Europe/Minsk" }];
+
+  test("moments before the switch use the historic zone and later moments use the base zone", () => {
+    const before = [work(Date.parse("2026-12-18T22:30:00Z"), "a", "STY-1"), work(Date.parse("2026-12-18T22:40:00Z"), "a", "STY-1")];
+    const after = [work(Date.parse("2026-12-20T22:30:00Z"), "b", "STY-2"), work(Date.parse("2026-12-20T22:40:00Z"), "b", "STY-2")];
+    const rows = dailyRows([...before, ...after], {
+      idleMs: 20 * MIN,
+      ticketRe: ticketRegex(["STY"]),
+      timeZone: "Europe/Berlin",
+      timeZoneHistory: history,
+    });
+    expect(rows.map((r) => [r.date, r.key, r.minutes, r.activity.start, r.activity.end])).toEqual([
+      ["2026-12-19", "STY-1", 10, "01:30", "01:40"],
+      ["2026-12-20", "STY-2", 10, "23:30", "23:40"],
+    ]);
+  });
+
+  test("merge dates are matched in the zone of the moment", () => {
+    const events = [work(Date.parse("2026-12-18T22:30:00Z"), "a", "STY-1"), work(Date.parse("2026-12-18T22:40:00Z"), "a", "STY-1")];
+    const merged = dailyRows(events, {
+      idleMs: 20 * MIN,
+      ticketRe: ticketRegex(["STY"]),
+      timeZone: "Europe/Berlin",
+      timeZoneHistory: history,
+      merge: [{ date: "2026-12-19", key: "STY-1", to: "STY-9" }],
+    });
+    expect(merged.map((r) => [r.date, r.key, r.minutes])).toEqual([["2026-12-19", "STY-9", 10]]);
+  });
+});

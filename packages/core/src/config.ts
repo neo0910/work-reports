@@ -14,5 +14,8 @@ export function optsFromConfig(raw: unknown, timeZone?: string): Opts {
     idleMs: t.idle_minutes ? t.idle_minutes * 60_000 : defaults.idleMs,
     ticketRe: Array.isArray(t.ticket_keys) && t.ticket_keys.length ? ticketRegex(t.ticket_keys) : defaults.ticketRe,
     timeZone: timeZone ?? config.timezone,
+    timeZoneHistory: (config.timezone_history ?? [])
+      .map((h) => ({ before: Date.parse(h.before), timeZone: h.timezone }))
+      .filter((h) => Number.isFinite(h.before)),
   };
 }

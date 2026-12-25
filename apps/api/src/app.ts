@@ -37,10 +37,13 @@ const dayKeyParam = z.object({
 });
 
 const dailyEntryBody = z.object({
-  manualMinutes: z.number().int().min(0).max(24 * 60).optional(),
+  manualMinutes: z.number().int().min(-24 * 60).max(24 * 60).optional(),
   description: z.string().max(2000).optional(),
 });
-const monthKeyBody = z.object({ notes: z.string().max(2000) });
+const monthKeyBody = z.object({
+  notes: z.string().max(2000).optional(),
+  manualMinutes: z.number().int().min(-24 * 60 * 31).max(24 * 60 * 31).optional(),
+});
 const keyMetaBody = z.object({
   title: z.string().max(500).optional(),
   description: z.string().max(5000).optional(),
@@ -179,9 +182,20 @@ app.put(
   zValidator("json", monthKeyBody, jsonError),
   async (c) => {
     const { month, key } = c.req.valid("param");
-    const { notes } = c.req.valid("json");
+    const body = c.req.valid("json");
     if (await isMonthLocked(month)) return c.json({ error: "Month is locked" }, 409);
-    const row = { month, key, notes, updatedAt: new Date() };
+    const existing = await db
+      .select()
+      .from(monthKeys)
+      .where(and(eq(monthKeys.month, month), eq(monthKeys.key, key)))
+      .limit(1);
+    const row = {
+      month,
+      key,
+      notes: body.notes ?? existing[0]?.notes ?? "",
+      manualMinutes: body.manualMinutes ?? existing[0]?.manualMinutes ?? 0,
+      updatedAt: new Date(),
+    };
     await db.insert(monthKeys).values(row).onConflictDoUpdate({ target: [monthKeys.month, monthKeys.key], set: row });
     return c.json(row);
   },

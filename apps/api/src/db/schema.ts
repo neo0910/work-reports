@@ -47,13 +47,14 @@ export const dailyEntries = pgTable(
   (t) => [primaryKey({ columns: [t.date, t.key] })],
 );
 
-/** Per-month key fields of the monthly sheet (Notes). */
+/** Per-month key fields of the monthly sheet (Notes and month-level manual categories). */
 export const monthKeys = pgTable(
   "month_keys",
   {
     month: text("month").notNull(),
     key: text("key").notNull(),
     notes: text("notes").notNull().default(""),
+    manualMinutes: integer("manual_minutes").notNull().default(0),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.month, t.key] })],

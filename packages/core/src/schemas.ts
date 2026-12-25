@@ -38,9 +38,15 @@ export const dropSchema = z.object({
   key: z.string(),
 });
 
+export const timezoneHistorySchema = z.object({
+  before: z.string(),
+  timezone: z.string().min(1),
+});
+
 export const configSchema = z.looseObject({
   language: z.string().optional(),
   timezone: z.string().optional(),
+  timezone_history: z.array(timezoneHistorySchema).optional(),
   rate_usd_per_hour: z.number().positive().optional(),
   tracking: z
     .looseObject({

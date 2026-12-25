@@ -27,7 +27,17 @@ export type Opts = {
   drop?: { date: string; key: string }[];
   /** IANA time zone used to bucket moments into local days and HH:MM, e.g. "Europe/Minsk". Defaults to the runtime zone. */
   timeZone?: string;
+  /** Exceptions for moments before a switch: the latest entry with t < before wins, otherwise timeZone applies. */
+  timeZoneHistory?: { before: number; timeZone: string }[];
 };
+
+function zoneAt(t: number, opts: Opts): string | undefined {
+  let chosen: { before: number; timeZone: string } | undefined;
+  for (const h of opts.timeZoneHistory ?? []) {
+    if (t < h.before && (!chosen || h.before < chosen.before)) chosen = h;
+  }
+  return chosen?.timeZone ?? opts.timeZone;
+}
 
 /** Only known Linear team keys count as tickets, so branch names like "fix/utf-8-bug" are not mistaken for one. */
 export function ticketRegex(keys: string[]): RegExp {
@@ -108,9 +118,10 @@ export function buildSegments(events: Ev[], opts: Opts = defaults): Segment[] {
     const moved = opts.overrides?.find((o) => a.t >= o.from && a.t < o.to);
     if (moved?.key === "exclude") continue; // not billable, e.g. work on the report tool itself
     const own = moved?.key ?? current.key;
-    const merged = opts.merge?.find((m) => m.key === own && m.date === localDay(a.t, opts.timeZone));
+    const day = localDay(a.t, zoneAt(a.t, opts));
+    const merged = opts.merge?.find((m) => m.key === own && m.date === day);
     const key = merged?.to ?? own;
-    if (opts.drop?.some((d) => d.key === key && d.date === localDay(a.t, opts.timeZone))) continue;
+    if (opts.drop?.some((d) => d.key === key && d.date === day)) continue;
     segments.push({ start: a.t, end: b.t, ...current, key, tool: a.tool, file: a.file, cmd: a.cmd, prompt: a.prompt });
   }
   return segments;
@@ -228,7 +239,7 @@ function hhmm(t: number, timeZone?: string): string {
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
 
-function activityOf(segs: Segment[], timeZone?: string): Activity {
+function activityOf(segs: Segment[], opts: Opts): Activity {
   const edited = new Map<string, number>();
   const areas = new Map<string, number>();
   const commands = new Set<string>();
@@ -257,9 +268,11 @@ function activityOf(segs: Segment[], timeZone?: string): Activity {
   }
   const top = <T>(m: Map<string, number>, n: number, f: (k: string, v: number) => T) =>
     [...m.entries()].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0])).slice(0, n).map(([k, v]) => f(k, v));
+  const minStart = Math.min(...segs.map((s) => s.start));
+  const maxEnd = Math.max(...segs.map((s) => s.end));
   return {
-    start: hhmm(Math.min(...segs.map((s) => s.start)), timeZone),
-    end: hhmm(Math.max(...segs.map((s) => s.end)), timeZone),
+    start: hhmm(minStart, zoneAt(minStart, opts)),
+    end: hhmm(maxEnd, zoneAt(maxEnd, opts)),
     sessions: new Set(segs.map((s) => s.sid)).size,
     edits,
     reads,
@@ -282,7 +295,7 @@ export function dailyRows(events: Ev[], opts: Opts = defaults): DailyRow[] {
   const segs = buildSegments(events, opts);
   const byDay = new Map<string, Segment[]>();
   for (const s of segs) {
-    const day = localDay(s.start, opts.timeZone);
+    const day = localDay(s.start, zoneAt(s.start, opts));
     (byDay.get(day) ?? byDay.set(day, []).get(day)!).push(s);
   }
   const out: DailyRow[] = [];
@@ -298,7 +311,7 @@ export function dailyRows(events: Ev[], opts: Opts = defaults): DailyRow[] {
         minutes: wholeMinutes(seconds),
         repos: [...new Set(mine.map((s) => s.repo).filter((x): x is string => !!x))].sort(),
         branches: [...new Set(mine.map((s) => s.branch).filter((x): x is string => !!x))].sort(),
-        activity: activityOf(mine, opts.timeZone),
+        activity: activityOf(mine, opts),
       });
     }
   }

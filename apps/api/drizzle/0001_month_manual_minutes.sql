@@ -1,0 +1,1 @@
+ALTER TABLE "month_keys" ADD COLUMN "manual_minutes" integer DEFAULT 0 NOT NULL;

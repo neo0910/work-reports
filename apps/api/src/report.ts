@@ -129,6 +129,10 @@ export async function computeMonthReport(month: string): Promise<MonthReport> {
     byKey.set(key, acc);
   };
 
+  for (const mk of notesRows) {
+    if (mk.manualMinutes) addMinutes(mk.key, "manualMinutes", mk.manualMinutes);
+  }
+
   const daily: ReportDaily[] = [];
   const seenCells = new Set<string>();
   for (const r of tracked) {
@@ -188,7 +192,7 @@ export async function computeMonthReport(month: string): Promise<MonthReport> {
         notes: notesByKey.get(key) ?? "",
       };
     })
-    .filter((r) => r.billedMinutes > 0 || r.notes)
+    .filter((r) => r.billedMinutes !== 0 || r.notes)
     .sort((a, b) => a.key.localeCompare(b.key, "en", { numeric: true }));
 
   const totals = rows.reduce(

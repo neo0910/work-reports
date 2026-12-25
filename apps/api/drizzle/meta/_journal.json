@@ -8,6 +8,13 @@
       "when": 1798204171120,
       "tag": "0000_awesome_thing",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798205879363,
+      "tag": "0001_month_manual_minutes",
+      "breakpoints": true
     }
   ]
 }
