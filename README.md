@@ -49,6 +49,7 @@ To allow the browser to call the API from another origin, list the SPA origins i
 - **Droplet**: run `scripts/deploy/bootstrap-droplet.sh` as root once. It creates the `deploy` user, installs Docker, adds the deploy public key and prepares `/opt/work-reports`.
 - **Droplet env**: `/opt/work-reports/.env` (not committed, `chmod 600`, owner `deploy`) holds `DATABASE_URL`, `API_TOKEN` and `CORS_ORIGINS`. `docker-compose.yml` binds the API to `127.0.0.1:3000` only.
 - **API deploy**: `.github/workflows/deploy-api.yml` copies `docker-compose.yml` to the Droplet and runs `docker compose pull api && docker compose up -d`. It uses the GitHub Environment `production` with secrets `SSH_HOST`, `SSH_USER`, `SSH_PRIVATE_KEY` and `SSH_KNOWN_HOSTS`.
+- **External API access**: port 80/443 on the Droplet are occupied by Outline VPN, so `docker-compose.yml` also runs a `cloudflared` Quick Tunnel to `http://api:3000`. Its current URL is in `docker logs work-reports-tunnel` (it changes when the tunnel container is recreated). Later this should be replaced by a named Cloudflare Tunnel or Caddy on a dedicated domain.
 - **SPA**: `.github/workflows/web-pages.yml` builds the web app and publishes `apps/web/dist` to GitHub Pages at `/work-reports/` (with a `404.html` copy for SPA routes). In the repository settings, Pages must use `GitHub Actions` as the source.
 
 ## Environment
