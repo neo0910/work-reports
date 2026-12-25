@@ -4,7 +4,7 @@
   "description": "Work Reports CLI and local MCP server",
   "type": "module",
   "bin": {
-    "work-reports": "./dist/index.js"
+    "work-reports": "dist/index.js"
   },
   "files": [
     "dist"
@@ -15,6 +15,12 @@
   "engines": {
     "node": ">=20"
   },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/neo0910/work-reports.git",
+    "directory": "apps/cli"
+  },
+  "homepage": "https://github.com/neo0910/work-reports#readme",
   "scripts": {
     "build": "bun build src/index.ts --outdir dist --target node --format esm --packages external",
     "dev": "bun src/index.ts",

@@ -28,7 +28,7 @@
       "name": "@neo0910/work-reports",
       "version": "0.1.0",
       "bin": {
-        "work-reports": "./dist/index.js",
+        "work-reports": "dist/index.js",
       },
       "dependencies": {
         "@modelcontextprotocol/sdk": "^1.32.3",
