@@ -1,11 +1,13 @@
 import { and, eq, gte, lte, sql as dsql } from "drizzle-orm";
 import {
+  buildSegments,
   componentOf,
   dailyRows,
   optsFromConfig,
   ticketOf,
   type Activity,
   type Ev,
+  type Opts,
 } from "@work-reports/core";
 import { db } from "./db.ts";
 import { config as configTable, dailyEntries, events, keyMeta, monthKeys, months } from "./db/schema.ts";
@@ -14,16 +16,16 @@ import { billingTotals, generateMonthlyNotes, round2, shippingCentsFromUsd } fro
 const HOUR = 3_600_000;
 const DEFAULT_TIME_ZONE = "Europe/Minsk";
 
-export async function getConfigData(): Promise<Record<string, unknown>> {
-  const rows = await db.select().from(configTable).where(eq(configTable.id, 1)).limit(1);
+export async function getConfigData(userId: string): Promise<Record<string, unknown>> {
+  const rows = await db.select().from(configTable).where(eq(configTable.userId, userId)).limit(1);
   return rows[0]?.data ?? {};
 }
 
-export async function saveConfigData(data: Record<string, unknown>): Promise<void> {
+export async function saveConfigData(userId: string, data: Record<string, unknown>): Promise<void> {
   await db
     .insert(configTable)
-    .values({ id: 1, data, updatedAt: new Date() })
-    .onConflictDoUpdate({ target: configTable.id, set: { data, updatedAt: new Date() } });
+    .values({ userId, data, updatedAt: new Date() })
+    .onConflictDoUpdate({ target: configTable.userId, set: { data, updatedAt: new Date() } });
 }
 
 export function timeZoneOf(config: Record<string, unknown>): string {
@@ -83,24 +85,34 @@ function hours(minutes: number): string {
   return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
 }
 
-export async function getMonthStatus(month: string) {
-  const rows = await db.select().from(months).where(eq(months.month, month)).limit(1);
+export async function getMonthStatus(userId: string, month: string) {
+  const rows = await db
+    .select()
+    .from(months)
+    .where(and(eq(months.userId, userId), eq(months.month, month)))
+    .limit(1);
   return rows[0] ?? null;
 }
 
-export async function computeMonthReport(month: string): Promise<MonthReport> {
-  const config = await getConfigData();
-  const timeZone = timeZoneOf(config);
-  const opts = optsFromConfig(config, timeZone);
-  const rate = typeof config.rate_usd_per_hour === "number" ? config.rate_usd_per_hour : 0;
+function zoneDayFormatter(timeZone: string): { day: (t: number) => string } {
+  const fmt = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
+  return { day: (t) => fmt.format(t) };
+}
 
-  const { start, end } = monthRange(month);
-  const eventRows = await db
-    .select()
-    .from(events)
-    .where(and(gte(events.t, start), lte(events.t, end)))
-    .orderBy(events.t);
-  const evs: Ev[] = eventRows.map((e) => ({
+function zoneAt(t: number, opts: Opts): string | undefined {
+  let chosen: { before: number; timeZone: string } | undefined;
+  for (const h of opts.timeZoneHistory ?? []) {
+    if (t < h.before && (!chosen || h.before < chosen.before)) chosen = h;
+  }
+  return chosen?.timeZone ?? opts.timeZone;
+}
+
+function localDay(t: number, timeZone?: string): string {
+  return zoneDayFormatter(timeZone ?? DEFAULT_TIME_ZONE).day(t);
+}
+
+function eventRowsToEvs(rows: (typeof events.$inferSelect)[]): Ev[] {
+  return rows.map((e) => ({
     t: Number(e.t),
     ev: e.ev,
     sid: e.sid,
@@ -112,15 +124,33 @@ export async function computeMonthReport(month: string): Promise<MonthReport> {
     cmd: e.cmd ?? undefined,
     prompt: e.prompt ?? undefined,
   }));
+}
+
+export async function computeMonthReport(userId: string, month: string): Promise<MonthReport> {
+  const config = await getConfigData(userId);
+  const timeZone = timeZoneOf(config);
+  const opts = optsFromConfig(config, timeZone);
+  const rate = typeof config.rate_usd_per_hour === "number" ? config.rate_usd_per_hour : 0;
+
+  const { start, end } = monthRange(month);
+  const eventRows = await db
+    .select()
+    .from(events)
+    .where(and(eq(events.userId, userId), gte(events.t, start), lte(events.t, end)))
+    .orderBy(events.t);
+  const evs = eventRowsToEvs(eventRows);
 
   const tracked = dailyRows(evs, opts).filter((r) => r.month === month);
   const manualRows = await db
     .select()
     .from(dailyEntries)
-    .where(and(gte(dailyEntries.date, `${month}-01`), lte(dailyEntries.date, `${month}-31`)));
-  const metaRows = await db.select().from(keyMeta);
-  const notesRows = await db.select().from(monthKeys).where(eq(monthKeys.month, month));
-  const monthRow = await getMonthStatus(month);
+    .where(and(eq(dailyEntries.userId, userId), gte(dailyEntries.date, `${month}-01`), lte(dailyEntries.date, `${month}-31`)));
+  const metaRows = await db.select().from(keyMeta).where(eq(keyMeta.userId, userId));
+  const notesRows = await db
+    .select()
+    .from(monthKeys)
+    .where(and(eq(monthKeys.userId, userId), eq(monthKeys.month, month)));
+  const monthRow = await getMonthStatus(userId, month);
 
   const metaByKey = new Map(metaRows.map((m) => [m.key, m]));
   const notesByKey = new Map(notesRows.map((m) => [m.key, m.notes]));
@@ -239,61 +269,62 @@ function normalizeStoredReport(report: MonthReport): MonthReport {
   };
 }
 
-export async function getMonthReport(month: string): Promise<MonthReport> {
-  const row = await getMonthStatus(month);
+export async function getMonthReport(userId: string, month: string): Promise<MonthReport> {
+  const row = await getMonthStatus(userId, month);
   if (row && row.status !== "open" && row.snapshot) return normalizeStoredReport(row.snapshot as MonthReport);
-  return computeMonthReport(month);
+  return computeMonthReport(userId, month);
 }
 
-export async function updateMonthShipping(month: string, shippingUsd: number): Promise<void> {
+export async function updateMonthShipping(userId: string, month: string, shippingUsd: number): Promise<void> {
   const now = new Date();
   const shippingCents = shippingCentsFromUsd(shippingUsd);
   await db
     .insert(months)
-    .values({ month, status: "open", shippingCents, updatedAt: now })
-    .onConflictDoUpdate({ target: months.month, set: { shippingCents, updatedAt: now } });
+    .values({ userId, month, status: "open", shippingCents, updatedAt: now })
+    .onConflictDoUpdate({ target: [months.userId, months.month], set: { shippingCents, updatedAt: now } });
 }
 
-export async function lockMonth(month: string, invoiceNumber?: string): Promise<MonthReport> {
-  const report = await computeMonthReport(month);
+export async function lockMonth(userId: string, month: string, invoiceNumber?: string): Promise<MonthReport> {
+  const report = await computeMonthReport(userId, month);
   const locked: MonthReport = { ...report, status: "locked", invoiceNumber: invoiceNumber ?? report.invoiceNumber };
   const now = new Date();
   await db
     .insert(months)
-    .values({ month, status: "locked", invoiceNumber: locked.invoiceNumber, lockedAt: now, snapshot: locked, updatedAt: now })
+    .values({ userId, month, status: "locked", invoiceNumber: locked.invoiceNumber, lockedAt: now, snapshot: locked, updatedAt: now })
     .onConflictDoUpdate({
-      target: months.month,
+      target: [months.userId, months.month],
       set: { status: "locked", invoiceNumber: locked.invoiceNumber, lockedAt: now, snapshot: locked, updatedAt: now },
     });
   return locked;
 }
 
-export async function unlockMonth(month: string): Promise<MonthReport> {
+export async function unlockMonth(userId: string, month: string): Promise<MonthReport> {
   const now = new Date();
   await db
     .insert(months)
-    .values({ month, status: "open", invoiceNumber: null, lockedAt: null, snapshot: null, updatedAt: now })
+    .values({ userId, month, status: "open", invoiceNumber: null, lockedAt: null, snapshot: null, updatedAt: now })
     .onConflictDoUpdate({
-      target: months.month,
+      target: [months.userId, months.month],
       set: { status: "open", invoiceNumber: null, lockedAt: null, snapshot: null, updatedAt: now },
     });
-  return computeMonthReport(month);
+  return computeMonthReport(userId, month);
 }
 
-export async function isMonthLocked(month: string): Promise<boolean> {
-  const row = await getMonthStatus(month);
+export async function isMonthLocked(userId: string, month: string): Promise<boolean> {
+  const row = await getMonthStatus(userId, month);
   return !!row && row.status !== "open";
 }
 
-export async function listMonths(): Promise<{ month: string; status: string }[]> {
+export async function listMonths(userId: string): Promise<{ month: string; status: string }[]> {
   const [bounds] = await db
     .select({ min: dsql<number | null>`min(${events.t})`, max: dsql<number | null>`max(${events.t})` })
-    .from(events);
-  const statusRows = await db.select({ month: months.month, status: months.status }).from(months);
+    .from(events)
+    .where(eq(events.userId, userId));
+  const statusRows = await db.select({ month: months.month, status: months.status }).from(months).where(eq(months.userId, userId));
   const statusByMonth = new Map(statusRows.map((r) => [r.month, r.status]));
   const set = new Set<string>([...statusRows.map((r) => r.month)]);
   if (bounds?.min != null && bounds.max != null) {
-    const config = await getConfigData();
+    const config = await getConfigData(userId);
     const { day } = zoneDayFormatter(timeZoneOf(config));
     const start = day(Number(bounds.min));
     const end = day(Number(bounds.max));
@@ -311,14 +342,8 @@ export async function listMonths(): Promise<{ month: string; status: string }[]>
   return [...set].sort().reverse().map((month) => ({ month, status: statusByMonth.get(month) ?? "open" }));
 }
 
-function zoneDayFormatter(timeZone: string): { day: (t: number) => string } {
-  const fmt = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
-  return { day: (t) => fmt.format(t) };
-}
-
-/** Auto drafts for keys that appear in freshly ingested events; never overwrites existing rows. */
-export async function draftKeyMeta(newEvents: Ev[]): Promise<void> {
-  const config = await getConfigData();
+export async function draftKeyMeta(userId: string, newEvents: Ev[]): Promise<void> {
+  const config = await getConfigData(userId);
   const opts = optsFromConfig(config, timeZoneOf(config));
   const drafts = new Map<string, string>();
   for (const e of newEvents) {
@@ -329,6 +354,89 @@ export async function draftKeyMeta(newEvents: Ev[]): Promise<void> {
   if (drafts.size === 0) return;
   await db
     .insert(keyMeta)
-    .values([...drafts.entries()].map(([key, description]) => ({ key, title: key, description, source: "auto" })))
+    .values([...drafts.entries()].map(([key, description]) => ({ userId, key, title: key, description, source: "auto" })))
     .onConflictDoNothing();
+}
+
+export async function pendingDescriptions(userId: string, month: string) {
+  const report = await getMonthReport(userId, month);
+  const entries = await db
+    .select()
+    .from(dailyEntries)
+    .where(and(eq(dailyEntries.userId, userId), gte(dailyEntries.date, `${month}-01`), lte(dailyEntries.date, `${month}-31`)));
+  const described = new Set(entries.filter((entry) => entry.description.trim()).map((entry) => `${entry.date}|${entry.key}`));
+  return report.daily
+    .filter((row) => row.trackedMinutes > 0 && !described.has(`${row.date}|${row.key}`))
+    .map((row) => ({
+      date: row.date,
+      key: row.key,
+      trackedMinutes: row.trackedMinutes,
+      repos: row.repos,
+      branches: row.branches,
+      fallbackDescription: row.description,
+    }));
+}
+
+export async function getDayContext(userId: string, date: string, key: string) {
+  const config = await getConfigData(userId);
+  const timeZone = timeZoneOf(config);
+  const opts = optsFromConfig(config, timeZone);
+  const month = date.slice(0, 7);
+  const { start, end } = monthRange(month);
+  const rows = await db
+    .select()
+    .from(events)
+    .where(and(eq(events.userId, userId), gte(events.t, start), lte(events.t, end)))
+    .orderBy(events.t);
+  const evs = eventRowsToEvs(rows);
+  const segments = buildSegments(evs, opts);
+  const mine = segments.filter((s) => localDay(s.start, zoneAt(s.start, opts)) === date && s.key === key);
+  const trackedRow = dailyRows(evs, opts).find((r) => r.date === date && r.key === key);
+  const bySession = new Map<
+    string,
+    { sid: string; start: number; end: number; repo: string | null; branches: Set<string>; prompts: string[]; files: Map<string, number>; tools: Set<string>; commands: Set<string> }
+  >();
+  for (const s of mine) {
+    const acc = bySession.get(s.sid) ?? {
+      sid: s.sid,
+      start: s.start,
+      end: s.end,
+      repo: s.repo,
+      branches: new Set<string>(),
+      prompts: [],
+      files: new Map<string, number>(),
+      tools: new Set<string>(),
+      commands: new Set<string>(),
+    };
+    acc.start = Math.min(acc.start, s.start);
+    acc.end = Math.max(acc.end, s.end);
+    if (s.branch) acc.branches.add(s.branch);
+    if (s.prompt && !acc.prompts.includes(s.prompt)) acc.prompts.push(s.prompt);
+    if (s.tool) acc.tools.add(s.tool);
+    if (s.file) acc.files.set(s.file, (acc.files.get(s.file) ?? 0) + 1);
+    if (s.cmd) acc.commands.add(s.cmd.slice(0, 200));
+    bySession.set(s.sid, acc);
+  }
+  const fmtTime = new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const sessions = [...bySession.values()]
+    .sort((a, b) => a.start - b.start)
+    .map((s) => ({
+      sid: s.sid,
+      start: new Date(s.start).toISOString(),
+      end: new Date(s.end).toISOString(),
+      window: `${fmtTime.format(s.start)}–${fmtTime.format(s.end)}`,
+      repo: s.repo,
+      branches: [...s.branches],
+      prompts: s.prompts.slice(0, 20),
+      files: [...s.files.entries()].sort((a, b) => b[1] - a[1]).slice(0, 20).map(([file, count]) => ({ file, count })),
+      tools: [...s.tools].sort(),
+      commands: [...s.commands].slice(0, 10),
+    }));
+  return {
+    date,
+    key,
+    trackedMinutes: trackedRow?.minutes ?? 0,
+    window: mine.length ? `${fmtTime.format(Math.min(...mine.map((s) => s.start)))}–${fmtTime.format(Math.max(...mine.map((s) => s.end)))}` : null,
+    sessions,
+  };
 }

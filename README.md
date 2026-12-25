@@ -6,16 +6,17 @@ Production SPA: https://neo0910.github.io/work-reports/
 
 ## Architecture
 
-- **SPA** — React + Vite, published to GitHub Pages. Talks to the API directly from the browser using a runtime base URL and bearer token.
-- **API** — Hono on Bun, runs in Docker on a DigitalOcean Droplet. Reads and writes Neon Postgres.
+- **SPA** — React + Vite, published to GitHub Pages. Signs in with Google or GitHub OAuth; access tokens stay in memory, refresh tokens use an httpOnly cookie.
+- **API** — Hono on Bun, runs in Docker on a DigitalOcean Droplet. Reads and writes Neon Postgres with per-user isolation.
 - **External API access** — Cloudflare Quick Tunnel (`cloudflared`) running next to the API on the Droplet. The public API URL is temporary and changes if the tunnel container is recreated.
-- **Sync CLI** — reads local event files and posts them to the API with a resumable byte cursor.
+- **CLI + MCP** — `@neo0910/work-reports` (published to npm from GitHub Actions). It handles OAuth login, event sync, agent hook/MCP setup and a local stdio MCP server.
+- **Database migrations** — Drizzle SQL migrations, applied automatically by the `Deploy API` workflow before the API container restarts.
 
 ## Monorepo
 
 - `packages/core` — pure aggregation logic, Zod schemas, timezone-aware day bucketing.
-- `apps/api` — Hono API on Bun (consumes `@work-reports/core`), Drizzle schema and migrations.
-- `apps/cli` — syncs `~/.work-reporter/events-YYYY-MM.jsonl` into the API.
+- `apps/api` — Hono API on Bun (consumes `@work-reports/core`), Drizzle schema and migrations, OAuth/auth/token endpoints.
+- `apps/cli` — `@neo0910/work-reports`: `login`, `logout`, `init`, `sync`, `status`, `mcp`.
 - `apps/web` — React + Vite SPA (Base UI, TanStack Router/Query/Table, CSS Modules), responsive down to 320px with a bottom-sheet dialog layout on phones. Ships as an installable PWA.
 
 ## Commands
@@ -28,25 +29,51 @@ bun run dev:api
 bun run dev:web
 bun run sync
 bun run sync:status
+bun run --filter @neo0910/work-reports build
 ```
 
 The web app is served under `/work-reports/` (GitHub Pages project page). Local dev runs at `http://localhost:5173/work-reports/`.
 
-## Event sync CLI
+## Authentication and users
 
-`bun run sync` sends new lines from `~/.work-reporter/events-YYYY-MM.jsonl` to `POST /api/ingest/events` in batches and stores the byte cursor in `~/.work-reporter/sync-state.json`. A trailing incomplete line is left for the next run; the server deduplicates events by hash, so re-sending is safe. Failed batches are retried and the cursor stays before the failed batch.
+- Each user has one personal workspace; all rows in `events`, `config`, `key_meta`, `daily_entries`, `month_keys` and `months` are scoped by `user_id`.
+- SPA login uses Google and/or GitHub OAuth (`/api/auth/google`, `/api/auth/github`). Access is allowlist-only via `AUTH_ALLOWLIST` (`google:email,github:login`); `OWNER_EMAIL` identifies the owner account that owns existing data and gets the `admin` role. `OWNER_GITHUB_LOGIN` optionally links the owner's GitHub login to the same workspace (when omitted, a single `github:` allowlist entry is treated as the owner's).
+- SPA access tokens are short-lived JWTs kept in memory; refresh tokens are rotated and stored in an httpOnly cookie on the API domain (cross-site `SameSite=None; Secure` in production, `Lax` on localhost). No tokens are stored in `localStorage`.
+- The legacy `API_TOKEN` remains as an admin token: it works with the owner workspace and can call `GET /api/admin/users`.
+- Personal CLI tokens (`wr_pat_...`) are created in Settings or via `POST /api/tokens`, stored hashed, and can be revoked.
+- OAuth setup: create dev OAuth apps with redirect URIs `http://localhost:3000/api/auth/{google,github}/callback` and prod OAuth apps with `<API_PUBLIC_URL>/api/auth/{google,github}/callback`. Put client IDs/secrets in `apps/api/.env` (dev) and `/opt/work-reports/.env` (prod).
+- Existing pre-auth data is migrated to the owner user by migration `0003_multiuser_auth.sql`; the first owner login claims the pre-created owner row.
+
+## CLI and local MCP (`@neo0910/work-reports`)
+
+Requirements: Node >= 20 or Bun. No native binaries.
 
 ```sh
-bun run sync -- --dry-run
-bun run sync -- --month 2026-12 --batch-size 1000
-bun run sync:status
+npx -y @neo0910/work-reports@latest login
+npx -y @neo0910/work-reports@latest init
+npx -y @neo0910/work-reports@latest sync
+npx -y @neo0910/work-reports@latest status
+npx -y @neo0910/work-reports@latest mcp
 ```
 
-The CLI reads `API_URL` (default `http://localhost:3000`) and `API_TOKEN` from the environment, then `apps/cli/.env`, then `apps/api/.env` (for local development). See `apps/cli/.env.example`.
+- `login` — opens the browser for Google/GitHub OAuth through a loopback callback (`http://127.0.0.1:<port>/callback`) and stores a personal token in `~/.config/work-reports/config.json` (mode 600). Headless fallback: `work-reports login --api-url <url> --token <token>` using a token created in Settings. `--provider google|github` selects the provider (default `google`).
+- `logout` — removes the stored token.
+- `init` — installs event collection and MCP registration for Claude Code and OpenCode (`--agent claude,opencode|all`, `--dry-run`). Existing reporter hooks/plugins (`work-reporter` / `work-reports`) are detected and left alone; config files are backed up as `*.bak` before edits.
+  - Claude Code: hooks in `~/.claude/settings.json`; MCP server `work-reports` in `~/.claude.json` (`mcpServers`).
+  - OpenCode: plugin in `~/.config/opencode/plugins/work-reports/index.ts` and MCP server in `~/.config/opencode/opencode.json(c)` (`mcp.servers`).
+- `sync` — sends new complete lines from `~/.work-reporter/events-YYYY-MM.jsonl` to `POST /api/ingest/events` in batches and stores a per-account byte cursor under `~/.config/work-reports/state/`. The server deduplicates events by `(user_id, hash)`, so re-sending is safe. `--dry-run`, `--month YYYY-MM`, `--batch-size`, `--max-retries` and `--state` are supported.
+- `status` — shows login state, API health, cursor and pending bytes (`--json` for machine output).
+- `mcp` — stdio MCP server reading the CLI config. Tools: `get_status`, `sync_now`, `list_pending_days`, `get_day_context`, `save_day_description`, `save_key_meta`, `save_month_notes`. The server only exposes context from synced events (including the stored 200-character prompt snippets) and writes through the API; text generation is done by the calling agent.
+
+Legacy environment fallback for local dev: `API_URL` and `API_TOKEN` from `apps/cli/.env` or `apps/api/.env`. `WORK_REPORTS_API_URL`, `WORK_REPORTS_TOKEN`, `WORK_REPORTS_CONFIG_DIR`, `WORK_REPORTER_DIR` override paths/config.
+
+### Publishing the CLI
+
+`.github/workflows/publish-cli.yml` publishes `@neo0910/work-reports` with `npm publish --access public --provenance` from GitHub Actions (`workflow_dispatch` or tags `cli-v*`) using the `NPM_TOKEN` secret (npm granular token with publish rights for `@neo0910`). Bump `version` in `apps/cli/package.json` before publishing a new version; the workflow skips if that version already exists.
 
 ## Web app
 
-Routes: `/months` (month list), `/months/:month` (monthly summary, daily breakdown, editing, lock/unlock), `/rules` (overrides, merge, drop) and `/settings` (rate, timezone and timezone history, tracking, API connection).
+Routes: `/months` (month list), `/months/:month` (monthly summary, daily breakdown, editing, lock/unlock), `/rules` (overrides, merge, drop), `/settings` (account, CLI tokens, rate, timezone and timezone history, tracking) and `/auth/callback` (OAuth exchange). Unauthenticated users see the sign-in screen (`/login` errors are shown there).
 
 ### PWA
 
@@ -54,11 +81,11 @@ The production build is a Progressive Web App (installable on iPhone/iPad, Andro
 
 - **Manifest** — `/work-reports/manifest.webmanifest` with `id`, `start_url` and `scope` under `/work-reports/`, `display: standalone`, theme/background colors and `64/192/512` + `maskable 512` icons. Icons are generated from `apps/web/public/icon.svg`; regenerate with `bun run --filter @work-reports/web pwa:assets`.
 - **Service worker** — generated by `vite-plugin-pwa` (Workbox `generateSW`, `registerType: "autoUpdate"`). It precaches the app shell, hashed JS/CSS, icons and the manifest, uses `index.html` as the navigation fallback for SPA routes, cleans up outdated caches and activates updates on the next load.
-- **Offline behavior** — the app shell opens offline for any SPA route; API requests are not cached (data stays live and private), and an offline banner explains that data cannot be loaded or saved.
-- **Install** — Chrome/Edge/Android: install from the address bar or browser menu. iPhone/iPad Safari: Share → Add to Home Screen. The installed app opens at `/work-reports/` in standalone mode; the API URL and token still come from the connection screen / Settings (`localStorage`).
+- **Offline behavior** — the app shell opens offline for any SPA route; API/auth requests are not cached (data stays live and private), and an offline banner explains that data cannot be loaded or saved.
+- **Install** — Chrome/Edge/Android: install from the address bar or browser menu. iPhone/iPad Safari: Share → Add to Home Screen. The installed app opens at `/work-reports/` in standalone mode and uses the same OAuth session as the browser tab.
 - Service workers require HTTPS; GitHub Pages provides HTTPS in production, and `http://localhost` works for local preview (`vite preview`). In dev mode the service worker is disabled to keep HMR fast.
 
-The API URL and bearer token are stored in the browser (`localStorage`, key `work-reports.connection.v1`) and entered on the connection screen or in Settings. `VITE_API_URL` and `VITE_API_TOKEN` are only fallback defaults for local development; do not bake a real token into a public build. Theme preference is stored under `work-reports.theme`.
+The API base URL comes from `VITE_API_URL` at build time (default `http://localhost:3000`). For Pages it is set from the repository variable or secret `VITE_API_URL` in `web-pages.yml`. Theme preference is stored under `work-reports.theme`.
 
 To allow the browser to call the API from another origin, list the SPA origins in `CORS_ORIGINS` (comma-separated). Defaults: `http://localhost:5173`, `http://127.0.0.1:5173`, `http://localhost:4173`, `https://neo0910.github.io`. Use `*` to allow any origin.
 
@@ -74,10 +101,7 @@ To allow the browser to call the API from another origin, list the SPA origins i
 
 ## Connecting the browser
 
-Open https://neo0910.github.io/work-reports/ and enter:
-
-- **API URL** — the current public tunnel URL, for example `https://<random-words>.trycloudflare.com`.
-- **API token** — the `API_TOKEN` value from `apps/api/.env` or `/opt/work-reports/.env`.
+Open https://neo0910.github.io/work-reports/ and sign in with an allowlisted Google account or GitHub login. The production OAuth callback URLs depend on the current tunnel API URL (`API_PUBLIC_URL`); when the tunnel URL changes, update the Google/GitHub redirect URIs, `API_PUBLIC_URL`, `VITE_API_URL` and rebuild Pages.
 
 Retrieve the current tunnel URL from the Droplet:
 
@@ -86,41 +110,25 @@ ssh -i ~/.ssh/id_ed25519_work_reports_deploy -o IdentitiesOnly=yes deploy@<dropl
   'docker logs work-reports-tunnel 2>&1 | grep -oE "https://[a-z0-9-]+\.trycloudflare\.com" | tail -1'
 ```
 
-Retrieve the token without printing it and copy it to the clipboard:
-
-```sh
-grep '^API_TOKEN=' ~/projects/work-reports/apps/api/.env | cut -d= -f2- | pbcopy
-```
-
-or from the Droplet:
-
-```sh
-ssh -i ~/.ssh/id_ed25519_work_reports_deploy -o IdentitiesOnly=yes deploy@<droplet-host> \
-  'grep "^API_TOKEN=" /opt/work-reports/.env | cut -d= -f2-' | pbcopy
-```
-
-Never commit or publish the token, `.env` files, the private SSH key or command output that contains secrets. Use placeholders instead of the real Droplet host in public documentation.
+Never commit or publish tokens, `.env` files, OAuth client secrets, the private SSH key or command output that contains secrets. Use placeholders instead of the real Droplet host in public documentation.
 
 ## Deployment
 
 - **API image**: `.github/workflows/api-image.yml` builds `apps/api/Dockerfile` on pushes to `main` and pushes `ghcr.io/neo0910/work-reports-api:latest` (plus a commit-SHA tag) to GHCR. The package must be public so the Droplet can pull it without registry credentials.
 - **Droplet**: run `scripts/deploy/bootstrap-droplet.sh` as root once. It creates the `deploy` user, installs Docker, adds the deploy public key and prepares `/opt/work-reports`.
-- **Droplet env**: `/opt/work-reports/.env` (not committed, `chmod 600`, owner `deploy`) holds `DATABASE_URL`, `API_TOKEN`, `CORS_ORIGINS` and `PORT`. `docker-compose.yml` binds the API to `127.0.0.1:3000` only.
-- **API deploy**: `.github/workflows/deploy-api.yml` copies `docker-compose.yml` to the Droplet and runs `docker compose pull api && docker compose up -d --no-deps --force-recreate api && docker image prune -f`. Only the API container is recreated; the tunnel container is left running so its public URL stays the same. The workflow uses the GitHub Environment `production` with secrets `SSH_HOST`, `SSH_USER`, `SSH_PRIVATE_KEY` and `SSH_KNOWN_HOSTS`. Trigger it manually with `gh workflow run deploy-api.yml -R neo0910/work-reports --ref main`.
+- **Droplet env**: `/opt/work-reports/.env` (not committed, `chmod 600`, owner `deploy`) holds `DATABASE_URL`, `API_TOKEN` (admin), `CORS_ORIGINS`, `PORT`, `API_PUBLIC_URL`, `WEB_APP_URL`, `AUTH_JWT_SECRET`, `AUTH_ALLOWLIST`, `OWNER_EMAIL`, `OWNER_GITHUB_LOGIN` (optional) and OAuth client IDs/secrets. `docker-compose.yml` binds the API to `127.0.0.1:3000` only.
+- **API deploy**: `.github/workflows/deploy-api.yml` copies `docker-compose.yml`, pulls the API image, runs `docker compose run --rm --no-deps api bun apps/api/src/db/migrate.ts` (migrations and legacy data backfill) and only then runs `docker compose up -d --no-deps --force-recreate api && docker image prune -f`. If migrations fail, the API is not recreated. Only the API container is recreated; the tunnel container is left running so its public URL stays the same. The workflow uses the GitHub Environment `production` with secrets `SSH_HOST`, `SSH_USER`, `SSH_PRIVATE_KEY` and `SSH_KNOWN_HOSTS`.
 - **External API access**: ports 80/443 on the Droplet are occupied by Outline VPN, so `docker-compose.yml` runs `cloudflare/cloudflared` as a Quick Tunnel to `http://api:3000`. The URL changes if the tunnel container is recreated; restarting only the API does not affect it. A stable named Cloudflare Tunnel is the intended replacement.
-- **SPA**: `.github/workflows/web-pages.yml` builds the web app and publishes `apps/web/dist` to GitHub Pages at `/work-reports/` (with a `404.html` copy for SPA routes). In the repository settings, Pages must use `GitHub Actions` as the source. Pushes touching `apps/web`, `packages/core`, `package.json`, `bun.lock` or `tsconfig.base.json` redeploy it automatically.
+- **SPA**: `.github/workflows/web-pages.yml` builds the web app with `VITE_API_URL` and publishes `apps/web/dist` to GitHub Pages at `/work-reports/` (with a `404.html` copy for SPA routes). In the repository settings, Pages must use `GitHub Actions` as the source.
+- **CI**: `.github/workflows/ci.yml` runs tests, typecheck, web build, CLI build and `npm pack --dry-run`. `publish-cli.yml` publishes the CLI package.
 
 ## Environment
 
-`apps/api/.env` (not committed):
-
-```
-DATABASE_URL=postgresql://...
-API_TOKEN=...
-# optional: CORS_ORIGINS=http://localhost:5173,https://neo0910.github.io
-```
+`apps/api/.env` (not committed): see `apps/api/.env.example`. Local dev values typically use `API_PUBLIC_URL=http://localhost:3000`, `WEB_APP_URL=http://localhost:5173/work-reports/` and the dev OAuth apps; prod uses the tunnel URL and `WEB_APP_URL=https://neo0910.github.io/work-reports`.
 
 ## Not implemented yet
 
 - Stable custom API URL instead of the Quick Tunnel.
-- The local event cursor can lag behind `~/.work-reporter/events-2026-12.jsonl`; run `bun run sync` to ingest newer events (this changes report totals).
+- Reading full chat transcripts for descriptions (only stored 200-character prompt snippets are available).
+- Agents other than Claude Code and OpenCode, including ZCode.
+- Automatic/scheduled sync (run `work-reports sync` manually or from a timer).

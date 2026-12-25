@@ -11,6 +11,7 @@
     "start": "bun src/server.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "bun src/db/migrate.ts",
+    "db:deploy": "bun src/db/migrate.ts",
     "typecheck": "tsc -p tsconfig.json"
   },
   "devDependencies": {

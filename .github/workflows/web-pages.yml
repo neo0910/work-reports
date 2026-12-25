@@ -31,6 +31,8 @@ jobs:
           bun-version: "1.5.0"
       - run: bun install --frozen-lockfile
       - run: bun run build
+        env:
+          VITE_API_URL: ${{ vars.VITE_API_URL || secrets.VITE_API_URL }}
       - run: cp apps/web/dist/index.html apps/web/dist/404.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4

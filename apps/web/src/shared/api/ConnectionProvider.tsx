@@ -1,46 +1,118 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { createApiClient, type ApiClient } from "./client";
-import { loadConnection, normalizeConnection, saveConnection, type Connection } from "./connection";
+import { defaultApiUrl } from "./connection";
 
-type ConnectionContextValue = {
-  connection: Connection;
-  client: ApiClient;
-  save: (next: Connection) => void;
+export type AuthUser = {
+  id: string;
+  email: string;
+  name: string;
+  role: string;
+  avatarUrl?: string | null;
 };
 
-const ConnectionContext = createContext<ConnectionContextValue | null>(null);
+type AuthStatus = "loading" | "authenticated" | "anonymous";
 
-export function ConnectionProvider({ children }: { children: ReactNode }) {
+type AuthContextValue = {
+  status: AuthStatus;
+  user: AuthUser | null;
+  accessToken: string;
+  apiUrl: string;
+  client: ApiClient;
+  login: (provider: "google" | "github") => void;
+  exchangeCode: (code: string) => Promise<AuthUser>;
+  refresh: () => Promise<boolean>;
+  logout: () => Promise<void>;
+};
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
-  const [connection, setConnection] = useState<Connection>(loadConnection);
-  const client = useMemo(() => createApiClient(connection), [connection]);
+  const apiUrl = useMemo(defaultApiUrl, []);
+  const [accessToken, setAccessToken] = useState("");
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [status, setStatus] = useState<AuthStatus>("loading");
+  const client = useMemo(() => createApiClient(apiUrl, accessToken), [apiUrl, accessToken]);
 
-  const save = useCallback(
-    (next: Connection) => {
-      const normalized = normalizeConnection(next);
-      saveConnection(normalized);
-      queryClient.clear();
-      setConnection(normalized);
+  const refresh = useCallback(async (): Promise<boolean> => {
+    try {
+      const response = await fetch(`${apiUrl}/api/auth/refresh`, { method: "POST", credentials: "include" });
+      if (!response.ok) throw new Error("no session");
+      const body = (await response.json()) as { accessToken: string; user: AuthUser };
+      setAccessToken(body.accessToken);
+      setUser(body.user);
+      setStatus("authenticated");
+      return true;
+    } catch {
+      setAccessToken("");
+      setUser(null);
+      setStatus("anonymous");
+      return false;
+    }
+  }, [apiUrl]);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  useEffect(() => {
+    if (status !== "authenticated") return;
+    const timer = window.setInterval(() => void refresh(), 10 * 60 * 1000);
+    return () => window.clearInterval(timer);
+  }, [refresh, status]);
+
+  const login = useCallback(
+    (provider: "google" | "github") => {
+      window.location.href = `${apiUrl}/api/auth/${provider}`;
     },
-    [queryClient],
+    [apiUrl],
   );
 
-  const value = useMemo(() => ({ connection, client, save }), [connection, client, save]);
+  const exchangeCode = useCallback(
+    async (code: string): Promise<AuthUser> => {
+      const response = await fetch(`${apiUrl}/api/auth/exchange`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ code }),
+      });
+      if (!response.ok) throw new Error(response.status === 400 ? "Login link is invalid or expired." : `Login failed (HTTP ${response.status}).`);
+      const body = (await response.json()) as { accessToken: string; user: AuthUser };
+      setAccessToken(body.accessToken);
+      setUser(body.user);
+      setStatus("authenticated");
+      return body.user;
+    },
+    [apiUrl],
+  );
 
-  return <ConnectionContext.Provider value={value}>{children}</ConnectionContext.Provider>;
+  const logout = useCallback(async () => {
+    try {
+      await fetch(`${apiUrl}/api/auth/logout`, { method: "POST", credentials: "include" });
+    } catch {}
+    setAccessToken("");
+    setUser(null);
+    setStatus("anonymous");
+    queryClient.clear();
+  }, [apiUrl, queryClient]);
+
+  const value = useMemo(
+    () => ({ status, user, accessToken, apiUrl, client, login, exchangeCode, refresh, logout }),
+    [status, user, accessToken, apiUrl, client, login, exchangeCode, refresh, logout],
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-export function useConnectionContext(): ConnectionContextValue {
-  const value = useContext(ConnectionContext);
-  if (!value) throw new Error("useConnectionContext must be used inside ConnectionProvider");
+export function useAuth(): AuthContextValue {
+  const value = useContext(AuthContext);
+  if (!value) throw new Error("useAuth must be used inside AuthProvider");
   return value;
 }
 
-export function useConnection(): Connection {
-  return useConnectionContext().connection;
+export function useApi(): ApiClient {
+  return useAuth().client;
 }
 
-export function useApi(): ApiClient {
-  return useConnectionContext().client;
-}
+export const ConnectionProvider = AuthProvider;

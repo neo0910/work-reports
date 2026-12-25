@@ -28,7 +28,7 @@ export function MonthsPage() {
         <div className={styles.error}>
           <p>{error ? errorMessage(error) : "Failed to load months."}</p>
           <Link to="/settings" className={styles.settingsLink}>
-            Open connection settings
+            Open settings
           </Link>
         </div>
       </main>

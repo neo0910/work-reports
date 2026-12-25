@@ -1,14 +1,27 @@
 {
-  "name": "@work-reports/cli",
+  "name": "@neo0910/work-reports",
   "version": "0.1.0",
-  "private": true,
+  "description": "Work Reports CLI and local MCP server",
   "type": "module",
   "bin": {
-    "work-reports-sync": "./src/index.ts"
+    "work-reports": "./dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=20"
   },
   "scripts": {
-    "sync": "bun src/index.ts sync",
-    "status": "bun src/index.ts status",
+    "build": "bun build src/index.ts --outdir dist --target node --format esm --packages external",
+    "dev": "bun src/index.ts",
     "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "zod": "^4.6.7"
   }
 }

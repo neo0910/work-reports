@@ -116,8 +116,94 @@
   padding-bottom: 2px;
 }
 
-.connection {
-  max-width: 560px;
+.accountRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-300);
+}
+
+.accountEmail {
+  font-weight: var(--weight-medium);
+  word-break: break-all;
+}
+
+.accountMeta {
+  margin-top: 2px;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.tokens {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-400);
+  max-width: 720px;
+}
+
+.tokenCreate {
+  display: flex;
+  align-items: end;
+  gap: var(--space-300);
+}
+
+.tokenCreate > :first-child {
+  flex: 1;
+}
+
+.tokenError {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+}
+
+.createdToken {
+  padding: var(--space-300);
+  border: 1px solid var(--color-success-border);
+  border-radius: var(--radius-control);
+  background: var(--color-success-soft);
+}
+
+.createdLabel {
+  margin: 0 0 var(--space-200);
+  font-size: var(--text-sm);
+}
+
+.createdValue {
+  display: flex;
+  align-items: center;
+  gap: var(--space-200);
+}
+
+.createdValue code {
+  flex: 1;
+  overflow-x: auto;
+  font-size: var(--text-sm);
+  word-break: break-all;
+}
+
+.tokenList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-200);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tokenRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-300);
+  padding: var(--space-300);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+}
+
+.tokenName {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
 }
 
 @media (max-width: 900px) {
@@ -160,7 +246,18 @@
     width: 100%;
   }
 
-  .connection {
+  .tokens {
     max-width: none;
+  }
+
+  .accountRow,
+  .tokenCreate {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .tokenCreate > button,
+  .accountRow > button {
+    width: 100%;
   }
 }

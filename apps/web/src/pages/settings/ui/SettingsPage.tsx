@@ -1,13 +1,17 @@
-import { ConnectionForm } from "../../../features/connection";
+import { useCliTokens } from "../../../features/auth/logic/useCliTokens";
 import { errorMessage } from "../../../shared/api/client";
+import { useAuth } from "../../../shared/api/ConnectionProvider";
 import { Button } from "../../../shared/ui/Button";
 import { Card } from "../../../shared/ui/Card";
+import { CopyButton } from "../../../shared/ui/CopyButton";
 import { Field } from "../../../shared/ui/Field";
 import { Input } from "../../../shared/ui/Input";
 import { useSettingsPage } from "../logic/useSettingsPage";
 import styles from "./SettingsPage.module.css";
 
 export function SettingsPage() {
+  const auth = useAuth();
+  const cliTokens = useCliTokens();
   const page = useSettingsPage();
   const { config, isLoading, error, form, dirty, message, saving } = page;
 
@@ -34,7 +38,7 @@ export function SettingsPage() {
       <header className={styles.header}>
         <div>
           <h1 className={styles.title}>Settings</h1>
-          <p className={styles.subtitle}>Billing rate, timezone, tracking and the browser API connection.</p>
+          <p className={styles.subtitle}>Account, CLI tokens, billing rate, timezone and tracking.</p>
         </div>
         <div className={styles.saveBar}>
           {dirty && <span className={styles.dirty}>Unsaved changes</span>}
@@ -141,12 +145,69 @@ export function SettingsPage() {
           )}
         </Card>
 
+        <Card title="Account" description="You are signed in through OAuth. The session token stays in memory only.">
+          <div className={styles.accountRow}>
+            <div>
+              <div className={styles.accountEmail}>{auth.user?.email}</div>
+              <div className={styles.accountMeta}>
+                {auth.user?.name ? `${auth.user.name} · ` : ""}
+                {auth.user?.role === "admin" ? "Admin" : "User"}
+              </div>
+            </div>
+            <Button variant="secondary" onClick={() => void auth.logout()}>
+              Sign out
+            </Button>
+          </div>
+        </Card>
+
         <Card
-          title="API connection"
-          description="The URL and token are stored in this browser only and are not committed to the repository."
+          title="CLI tokens"
+          description="Personal tokens for the work-reports CLI and local MCP server. A token is shown only once after creation."
         >
-          <div className={styles.connection}>
-            <ConnectionForm />
+          <div className={styles.tokens}>
+            <div className={styles.tokenCreate}>
+              <Field label="Token name">
+                <Input
+                  value={cliTokens.name}
+                  onChange={(event) => cliTokens.setName(event.target.value)}
+                  placeholder="Laptop CLI"
+                  autoComplete="off"
+                />
+              </Field>
+              <Button onClick={() => void cliTokens.create()}>Create token</Button>
+            </div>
+            {cliTokens.error && <p className={styles.tokenError}>{cliTokens.error}</p>}
+            {cliTokens.created && (
+              <div className={styles.createdToken}>
+                <p className={styles.createdLabel}>Copy this token now — it will not be shown again:</p>
+                <div className={styles.createdValue}>
+                  <code>{cliTokens.created}</code>
+                  <CopyButton value={cliTokens.created} label="Copy token" />
+                </div>
+              </div>
+            )}
+            {cliTokens.loading && cliTokens.tokens.length === 0 ? (
+              <p className={styles.empty}>Loading tokens…</p>
+            ) : cliTokens.tokens.length === 0 ? (
+              <p className={styles.empty}>No CLI tokens yet. Create one and run `work-reports login --token`.</p>
+            ) : (
+              <ul className={styles.tokenList}>
+                {cliTokens.tokens.map((token) => (
+                  <li key={token.id} className={styles.tokenRow}>
+                    <div>
+                      <div className={styles.tokenName}>{token.name}</div>
+                      <div className={styles.accountMeta}>
+                        wr_pat_{token.tokenPrefix}_… · created {new Date(token.createdAt).toLocaleDateString()}
+                        {token.lastUsedAt ? ` · last used ${new Date(token.lastUsedAt).toLocaleDateString()}` : ""}
+                      </div>
+                    </div>
+                    <Button size="sm" variant="danger" onClick={() => void cliTokens.revoke(token.id)}>
+                      Revoke
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </Card>
       </div>

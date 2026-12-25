@@ -1,16 +1,26 @@
-import { Link, Outlet } from "@tanstack/react-router";
-import { ConnectionGate } from "../../features/connection";
-import { useConnection } from "../../shared/api/ConnectionProvider";
+import { Link, Outlet, useLocation } from "@tanstack/react-router";
+import { LoginPage } from "../../features/auth";
+import { useAuth } from "../../shared/api/ConnectionProvider";
 import { Button } from "../../shared/ui/Button";
 import { useAppShell } from "../logic/useAppShell";
 import styles from "./AppShell.module.css";
 
 export function AppShell() {
-  const connection = useConnection();
+  const { status } = useAuth();
+  const pathname = useLocation({ select: (location) => location.pathname });
   const { online, themeToggleLabel, themeIcon, toggleTheme } = useAppShell();
 
-  if (!connection.token) {
-    return <ConnectionGate />;
+  if (status === "loading") {
+    return (
+      <main className={styles.loading}>
+        <p>Loading Work Reports…</p>
+      </main>
+    );
+  }
+
+  const isCallback = pathname.endsWith("/auth/callback");
+  if (status === "anonymous") {
+    return isCallback ? <Outlet /> : <LoginPage />;
   }
 
   const activeLink = { className: `${styles.navLink} ${styles.navLinkActive}` };

@@ -4,6 +4,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "../shared/styles/global.css";
 import { ConnectionProvider } from "../shared/api/ConnectionProvider";
+import { AuthCallbackPage } from "../features/auth";
 import { AppShell } from "./ui/AppShell";
 import { MonthsPage } from "../pages/months/ui/MonthsPage";
 import { MonthPage } from "../pages/month/ui/MonthPage";
@@ -53,7 +54,13 @@ const settingsRoute = createRoute({
   component: SettingsPage,
 });
 
-const routeTree = rootRoute.addChildren([indexRoute, monthsRoute, monthRoute, rulesRoute, settingsRoute]);
+const authCallbackRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/auth/callback",
+  component: AuthCallbackPage,
+});
+
+const routeTree = rootRoute.addChildren([indexRoute, monthsRoute, monthRoute, rulesRoute, settingsRoute, authCallbackRoute]);
 
 const basepath = import.meta.env.BASE_URL.replace(/\/$/, "") || "/";
 

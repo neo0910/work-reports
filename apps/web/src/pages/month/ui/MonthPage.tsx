@@ -35,7 +35,7 @@ export function MonthPage() {
         <div className={styles.errorBox}>
           <p>{error ? errorMessage(error) : `Failed to load report for ${month}.`}</p>
           <Link to="/settings" className={styles.link}>
-            Open connection settings
+            Open settings
           </Link>
         </div>
       </main>
