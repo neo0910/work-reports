@@ -56,7 +56,8 @@ npx -y @neo0910/work-reports@latest status
 npx -y @neo0910/work-reports@latest mcp
 ```
 
-- `login` — opens the browser for Google/GitHub OAuth through a loopback callback (`http://127.0.0.1:<port>/callback`) and stores a personal token in `~/.config/work-reports/config.json` (mode 600). Headless fallback: `work-reports login --api-url <url> --token <token>` using a token created in Settings. `--provider google|github` selects the provider (default `google`).
+- The published CLI points at the production API by default (the URL is baked in at build time from the repository variable `VITE_API_URL`), so no local backend is needed. Override it with `--api-url <url>` or `WORK_REPORTS_API_URL`; local source runs fall back to `http://localhost:3000`.
+- `login` — opens the browser for Google/GitHub OAuth through a loopback callback (`http://127.0.0.1:<port>/callback`) and stores a personal token in `~/.config/work-reports/config.json` (mode 600). Headless fallback: `work-reports login --token <token>` using a token created in Settings. `--provider google|github` selects the provider (default `google`).
 - `logout` — removes the stored token.
 - `init` — installs event collection and MCP registration for Claude Code and OpenCode (`--agent claude,opencode|all`, `--dry-run`). Existing reporter hooks/plugins (`work-reporter` / `work-reports`) are detected and left alone; config files are backed up as `*.bak` before edits.
   - Claude Code: hooks in `~/.claude/settings.json`; MCP server `work-reports` in `~/.claude.json` (`mcpServers`).
@@ -69,7 +70,7 @@ Legacy environment fallback for local dev: `API_URL` and `API_TOKEN` from `apps/
 
 ### Publishing the CLI
 
-`.github/workflows/publish-cli.yml` publishes `@neo0910/work-reports` with `npm publish --access public --provenance` from GitHub Actions (`workflow_dispatch` or tags `cli-v*`) using the `NPM_TOKEN` secret (npm granular token with publish rights for `@neo0910`). Bump `version` in `apps/cli/package.json` before publishing a new version; the workflow skips if that version already exists.
+`.github/workflows/publish-cli.yml` publishes `@neo0910/work-reports` with `npm publish --access public --provenance` from GitHub Actions (`workflow_dispatch` or tags `cli-v*`) using the `NPM_TOKEN` secret (npm granular token with publish rights for `@neo0910`). The build bakes in the default API URL from `vars.VITE_API_URL` (`WORK_REPORTS_DEFAULT_API_URL`; the workflow fails if it is empty). Bump `version` in `apps/cli/package.json` before publishing a new version; the workflow skips if that version already exists. When the tunnel API URL changes, update `VITE_API_URL`, bump the CLI version and publish again.
 
 ## Web app
 

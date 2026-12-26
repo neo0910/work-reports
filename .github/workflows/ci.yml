@@ -24,5 +24,7 @@ jobs:
       - run: bun run typecheck
       - run: bun run build
       - run: bun run --filter @neo0910/work-reports build
+        env:
+          WORK_REPORTS_DEFAULT_API_URL: ${{ vars.VITE_API_URL || secrets.VITE_API_URL }}
       - run: npm pack --dry-run
         working-directory: apps/cli

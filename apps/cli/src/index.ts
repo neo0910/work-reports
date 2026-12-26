@@ -20,7 +20,7 @@ Commands:
   hook        Internal stdin hook handler used by the installed hook script
 
 Options:
-  --api-url <url> / --url <url>   API base URL (default: stored config or $WORK_REPORTS_API_URL or http://localhost:3000)
+  --api-url <url> / --url <url>   API base URL (default: stored config, $WORK_REPORTS_API_URL or built-in API URL)
   --token <token>                 Personal API token (login --token for headless use; sync override)
   --provider <google|github>      OAuth provider for browser login (default: google)
   --agent <list>                  init: claude,opencode or all (default: all)

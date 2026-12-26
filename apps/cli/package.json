@@ -1,6 +1,6 @@
 {
   "name": "@neo0910/work-reports",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Work Reports CLI and local MCP server",
   "type": "module",
   "bin": {
@@ -22,7 +22,7 @@
   },
   "homepage": "https://github.com/neo0910/work-reports#readme",
   "scripts": {
-    "build": "bun build src/index.ts --outdir dist --target node --format esm --packages external",
+    "build": "bun build.ts",
     "dev": "bun src/index.ts",
     "typecheck": "tsc -p tsconfig.json"
   },

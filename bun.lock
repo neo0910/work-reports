@@ -26,7 +26,7 @@
     },
     "apps/cli": {
       "name": "@neo0910/work-reports",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "bin": {
         "work-reports": "dist/index.js",
       },

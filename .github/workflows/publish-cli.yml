@@ -29,7 +29,13 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun test
       - run: bun run typecheck
+      - name: Require production API URL
+        env:
+          WORK_REPORTS_DEFAULT_API_URL: ${{ vars.VITE_API_URL || secrets.VITE_API_URL }}
+        run: test -n "$WORK_REPORTS_DEFAULT_API_URL"
       - run: bun run --filter @neo0910/work-reports build
+        env:
+          WORK_REPORTS_DEFAULT_API_URL: ${{ vars.VITE_API_URL || secrets.VITE_API_URL }}
       - name: Check package version
         id: version
         working-directory: apps/cli

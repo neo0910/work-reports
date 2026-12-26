@@ -15,8 +15,13 @@ export function configPath(): string {
   return join(configDir(), "config.json");
 }
 
+function builtInApiUrl(): string {
+  const value = process.env.WORK_REPORTS_BUILD_API_URL;
+  return value && value.trim() ? value.trim() : "http://localhost:3000";
+}
+
 export function defaultApiUrl(): string {
-  return (process.env.WORK_REPORTS_API_URL ?? process.env.API_URL ?? "http://localhost:3000").replace(/\/+$/, "");
+  return (process.env.WORK_REPORTS_API_URL ?? process.env.API_URL ?? builtInApiUrl()).replace(/\/+$/, "");
 }
 
 export function loadConfig(): CliConfig {
