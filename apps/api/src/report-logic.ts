@@ -8,6 +8,10 @@ export function shippingCentsFromUsd(shippingUsd: number): number {
   return Math.round(shippingUsd * 100);
 }
 
+export function droppedCellSet(drop: readonly { date: string; key: string }[] | undefined): Set<string> {
+  return new Set((drop ?? []).map((rule) => `${rule.date}|${rule.key}`));
+}
+
 export function billingTotals(billedMinutes: number, rateUsdPerHour: number, shippingCents: number) {
   const amountUsd = round2((billedMinutes / 60) * rateUsdPerHour);
   const shippingUsd = shippingCents / 100;

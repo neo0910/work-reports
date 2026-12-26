@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { billingTotals, generateMonthlyNotes, shippingCentsFromUsd } from "./report-logic.ts";
+import { billingTotals, droppedCellSet, generateMonthlyNotes, shippingCentsFromUsd } from "./report-logic.ts";
 
 describe("billingTotals", () => {
   test("rounds the invoice amount once from total billed minutes, not from rounded rows", () => {
@@ -24,6 +24,19 @@ describe("billingTotals", () => {
     expect(billingTotals(120, 0, 500)).toEqual({ amountUsd: 0, shippingUsd: 5, totalUsd: 5 });
     expect(shippingCentsFromUsd(12.345)).toBe(1235);
     expect(shippingCentsFromUsd(19.99)).toBe(1999);
+  });
+});
+
+describe("droppedCellSet", () => {
+  test("indexes drop rules by date and key", () => {
+    const cells = droppedCellSet([
+      { date: "2026-12-03", key: "STY-214" },
+      { date: "2026-12-04", key: "STY-214" },
+    ]);
+    expect(cells.has("2026-12-03|STY-214")).toBe(true);
+    expect(cells.has("2026-12-04|STY-214")).toBe(true);
+    expect(cells.has("2026-12-03|STY-73")).toBe(false);
+    expect(droppedCellSet(undefined).size).toBe(0);
   });
 });
 

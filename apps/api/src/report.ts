@@ -11,7 +11,7 @@ import {
 } from "@work-reports/core";
 import { db } from "./db.ts";
 import { config as configTable, dailyEntries, events, keyMeta, monthKeys, months } from "./db/schema.ts";
-import { billingTotals, generateMonthlyNotes, round2, shippingCentsFromUsd } from "./report-logic.ts";
+import { billingTotals, droppedCellSet, generateMonthlyNotes, round2, shippingCentsFromUsd } from "./report-logic.ts";
 
 const HOUR = 3_600_000;
 const DEFAULT_TIME_ZONE = "Europe/Minsk";
@@ -155,6 +155,7 @@ export async function computeMonthReport(userId: string, month: string): Promise
   const metaByKey = new Map(metaRows.map((m) => [m.key, m]));
   const notesByKey = new Map(notesRows.map((m) => [m.key, m.notes]));
   const manualByCell = new Map(manualRows.map((m) => [`${m.date}|${m.key}`, m]));
+  const droppedCells = droppedCellSet(opts.drop);
 
   type Acc = { trackedMinutes: number; manualMinutes: number };
   const byKey = new Map<string, Acc>();
@@ -172,6 +173,7 @@ export async function computeMonthReport(userId: string, month: string): Promise
   const seenCells = new Set<string>();
   for (const r of tracked) {
     const cell = `${r.date}|${r.key}`;
+    if (droppedCells.has(cell)) continue;
     seenCells.add(cell);
     const manual = manualByCell.get(cell);
     const manualMinutes = manual?.manualMinutes ?? 0;
@@ -193,7 +195,7 @@ export async function computeMonthReport(userId: string, month: string): Promise
   }
   for (const m of manualRows) {
     const cell = `${m.date}|${m.key}`;
-    if (seenCells.has(cell)) continue;
+    if (seenCells.has(cell) || droppedCells.has(cell)) continue;
     addMinutes(m.key, "manualMinutes", m.manualMinutes);
     daily.push({
       date: m.date,
