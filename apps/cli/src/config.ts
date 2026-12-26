@@ -6,8 +6,12 @@ import { join } from "node:path";
 export type StoredUser = { id: string; email: string; name?: string; role?: string };
 export type CliConfig = { apiUrl: string; token: string; user?: StoredUser };
 
+function homeDir(): string {
+  return process.env.HOME || homedir();
+}
+
 export function configDir(): string {
-  const base = process.env.WORK_REPORTS_CONFIG_DIR ?? join(process.env.XDG_CONFIG_HOME ?? join(homedir(), ".config"), "work-reports");
+  const base = process.env.WORK_REPORTS_CONFIG_DIR ?? join(process.env.XDG_CONFIG_HOME ?? join(homeDir(), ".config"), "work-reports");
   return base;
 }
 
@@ -66,12 +70,12 @@ export function hookPath(): string {
 }
 
 export function opencodePluginDir(): string {
-  const base = process.env.XDG_CONFIG_HOME ?? join(homedir(), ".config");
+  const base = process.env.XDG_CONFIG_HOME ?? join(homeDir(), ".config");
   return join(base, "opencode", "plugins", "work-reports");
 }
 
 export function opencodeConfigPath(): string {
-  const base = process.env.XDG_CONFIG_HOME ?? join(homedir(), ".config");
+  const base = process.env.XDG_CONFIG_HOME ?? join(homeDir(), ".config");
   for (const name of ["opencode.json", "opencode.jsonc"]) {
     const path = join(base, "opencode", name);
     if (existsSync(path)) return path;
@@ -79,10 +83,19 @@ export function opencodeConfigPath(): string {
   return join(base, "opencode", "opencode.json");
 }
 
+export function opencodeCommandPath(): string {
+  const base = process.env.XDG_CONFIG_HOME ?? join(homeDir(), ".config");
+  return join(base, "opencode", "commands", "work-reports-sync.md");
+}
+
 export function claudeSettingsPath(): string {
-  return join(homedir(), ".claude", "settings.json");
+  return join(homeDir(), ".claude", "settings.json");
+}
+
+export function claudeCommandPath(): string {
+  return join(homeDir(), ".claude", "commands", "work-reports-sync.md");
 }
 
 export function claudeConfigPath(): string {
-  return join(homedir(), ".claude.json");
+  return join(homeDir(), ".claude.json");
 }

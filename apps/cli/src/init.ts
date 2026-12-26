@@ -2,10 +2,12 @@ import { execFileSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import {
+  claudeCommandPath,
   claudeConfigPath,
   claudeSettingsPath,
   configDir,
   hookPath,
+  opencodeCommandPath,
   opencodeConfigPath,
   opencodePluginDir,
 } from "./config.ts";
@@ -13,6 +15,30 @@ import { HOOK_SCRIPT, OPENCODE_PLUGIN } from "./hook.ts";
 
 export const NPM_PACKAGE = "@neo0910/work-reports";
 export type AgentName = "claude" | "opencode";
+
+export const SYNC_COMMAND = `---
+description: Sync local Work Reports events to the API
+---
+
+Call the work-reports MCP tool \`sync_now\` to upload new local events and report the result.
+`;
+
+function installSyncCommand(path: string, label: string, dryRun: boolean, log: (line: string) => void): void {
+  if (existsSync(path)) {
+    const existing = readFileSync(path, "utf8");
+    if (existing === SYNC_COMMAND) {
+      log(`${label}: slash command already installed, skipped`);
+    } else {
+      log(`${label}: slash command already exists, left unchanged: ${path}`);
+    }
+    return;
+  }
+  log(`${label}: slash command ${dryRun ? "would be added to" : "added to"} ${path}`);
+  if (!dryRun) {
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, SYNC_COMMAND);
+  }
+}
 
 function readJson(path: string): Record<string, any> {
   if (!existsSync(path)) return {};
@@ -169,7 +195,13 @@ export function runInit(options: { agents: Set<AgentName>; dryRun: boolean }): s
   }
   installClaudeHooks(options.agents, options.dryRun, log);
   installOpenCode(options.agents, options.dryRun, log);
-  if (!options.dryRun) log("done: start a new agent session to pick up hooks and MCP");
+  if (options.agents.has("claude")) {
+    installSyncCommand(claudeCommandPath(), "claude", options.dryRun, log);
+  }
+  if (options.agents.has("opencode")) {
+    installSyncCommand(opencodeCommandPath(), "opencode", options.dryRun, log);
+  }
+  if (!options.dryRun) log("done: start a new agent session to pick up hooks, MCP and slash commands");
   else log("dry run: no files changed");
   return lines;
 }

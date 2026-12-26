@@ -1,6 +1,6 @@
 {
   "name": "@neo0910/work-reports",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Work Reports CLI and local MCP server",
   "type": "module",
   "bin": {
