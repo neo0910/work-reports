@@ -17,17 +17,35 @@ export const NPM_PACKAGE = "@neo0910/work-reports";
 export type AgentName = "claude" | "opencode";
 
 export const SYNC_COMMAND = `---
+description: Sync local Work Reports events and fill missing daily descriptions
+---
+
+Sync local Work Reports events and fill missing daily descriptions.
+
+1. Call the work-reports MCP tool \`sync_now\`.
+2. Use the month from \`$ARGUMENTS\` if it matches \`YYYY-MM\`; otherwise use the current month.
+3. Call \`list_pending_days\` for that month.
+4. For each pending date/key pair, call \`get_day_context\`, write a concise 2-4 sentence description in English of the actual work based only on the returned context (prompts, branches, edited files, commands, time window), and save it with \`save_day_description\`. Do not invent details; skip entries whose context is empty or unclear.
+5. Report the sync counts, how many descriptions were saved, and any entries skipped or failed.
+`;
+
+export const LEGACY_SYNC_COMMANDS = [
+  `---
 description: Sync local Work Reports events to the API
 ---
 
 Call the work-reports MCP tool \`sync_now\` to upload new local events and report the result.
-`;
+`,
+];
 
 function installSyncCommand(path: string, label: string, dryRun: boolean, log: (line: string) => void): void {
   if (existsSync(path)) {
     const existing = readFileSync(path, "utf8");
     if (existing === SYNC_COMMAND) {
       log(`${label}: slash command already installed, skipped`);
+    } else if (LEGACY_SYNC_COMMANDS.includes(existing)) {
+      log(`${label}: slash command ${dryRun ? "would be updated" : "updated"}: ${path}`);
+      if (!dryRun) writeFileSync(path, SYNC_COMMAND);
     } else {
       log(`${label}: slash command already exists, left unchanged: ${path}`);
     }

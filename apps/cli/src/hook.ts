@@ -165,17 +165,14 @@ function repoName(commonDir) {
   const base = basename(commonDir);
   return base === ".git" ? basename(dirname(commonDir)) : base.replace(/\\.git$/, "");
 }
-const cache = new Map();
 function git(cwd) {
-  if (cache.has(cwd)) return cache.get(cwd);
-  let result = { root: null, repo: null, branch: null };
   try {
     const out = execFileSync("git", ["rev-parse", "--show-toplevel", "--git-common-dir", "--abbrev-ref", "HEAD"], { cwd, timeout: 800, stdio: ["ignore", "pipe", "ignore"], encoding: "utf8" });
     const [root, common, branch] = out.trim().split("\\n");
-    result = { root: root ?? null, repo: common ? repoName(resolve(cwd, common)) : null, branch: branch ?? null };
-  } catch {}
-  cache.set(cwd, result);
-  return result;
+    return { root: root ?? null, repo: common ? repoName(resolve(cwd, common)) : null, branch: branch ?? null };
+  } catch {
+    return { root: null, repo: null, branch: null };
+  }
 }
 function monthFile(d) {
   const m = String(d.getMonth() + 1).padStart(2, "0");
