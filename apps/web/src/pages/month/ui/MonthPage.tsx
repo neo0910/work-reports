@@ -131,7 +131,8 @@ export function MonthPage() {
                   <div className={styles.tabPanel}>
                     <div className={styles.panelToolbar}>
                       <p className={styles.panelDescription}>
-                        One row per key. Description and title are shared; notes and manual minutes belong to this month.
+                        One row per key. Description and title are shared; notes and the monthly adjustment belong to this
+                        month. Daily adjustments are edited in Daily breakdown.
                       </p>
                       {!isLocked && (
                         <Button size="sm" variant="secondary" onClick={page.openAddKey}>

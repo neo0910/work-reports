@@ -94,7 +94,7 @@ To allow the browser to call the API from another origin, list the SPA origins i
 ### Billing rules
 
 - Tracked time is bucketed into local days using the configured timezone and `timezone_history`; a day's seconds are converted to whole minutes rounded up.
-- Monthly tracked minutes are the sum of daily tracked values. Manual adjustments can be positive or negative at the daily and monthly level.
+- Monthly tracked minutes are the sum of daily tracked values. Manual adjustments can be positive or negative at the daily and monthly level. Daily adjustments belong to a `date + key` cell in `daily_entries`; the monthly adjustment belongs to a `month + key` row in `month_keys`. Report rows expose `dailyManualMinutes`, `monthManualMinutes` and the combined `manualMinutes`. Monthly Edit changes only `monthManualMinutes`, shows the resulting total, and leaves daily adjustments untouched; daily corrections are edited in Daily breakdown.
 - `amountUsd` per row is `billedMinutes / 60 * rate_usd_per_hour`, rounded to cents for display only. The month time amount is computed once from the total billed minutes (`round2(totalBilledMinutes / 60 * rate)`), so it is not affected by per-row rounding; for December 2026 that is `$2,385.77` instead of the sum of rounded rows (`$2,385.75`).
 - `Shipping, USD` is stored per month in integer cents (`months.shipping_cents`) and edited from the month page (`PUT /api/months/:month/shipping`). The invoice total is `round2(timeAmount + shipping)`. December 2026 has `$10.00` shipping, so the invoice total is `$2,395.77`.
 - Invoices are locked with a snapshot, including shipping and the invoice total; while locked, edits and shipping changes return `409`.

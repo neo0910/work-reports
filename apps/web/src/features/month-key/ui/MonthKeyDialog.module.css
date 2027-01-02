@@ -24,6 +24,40 @@
   overflow-wrap: anywhere;
 }
 
+.manualSummary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-100);
+  padding: var(--space-200) var(--space-300);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  font-size: var(--text-sm);
+}
+
+.manualSummaryRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-300);
+  color: var(--color-text-muted);
+}
+
+.manualSummaryTotal {
+  padding-top: var(--space-100);
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text);
+  font-weight: var(--weight-medium);
+}
+
+.negative {
+  color: var(--color-danger);
+}
+
+.positive {
+  color: var(--color-success);
+}
+
 .error {
   margin: 0;
   padding: var(--space-200) var(--space-300);

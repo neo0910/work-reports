@@ -12,6 +12,32 @@ export function droppedCellSet(drop: readonly { date: string; key: string }[] | 
   return new Set((drop ?? []).map((rule) => `${rule.date}|${rule.key}`));
 }
 
+export type ManualMinutesBreakdown = {
+  dailyManualMinutes: number;
+  monthManualMinutes: number;
+  manualMinutes: number;
+};
+
+export function manualMinutesBreakdown(dailyManualMinutes: number, monthManualMinutes: number): ManualMinutesBreakdown {
+  return {
+    dailyManualMinutes,
+    monthManualMinutes,
+    manualMinutes: dailyManualMinutes + monthManualMinutes,
+  };
+}
+
+export function storedManualMinutesBreakdown(row: {
+  manualMinutes?: number;
+  dailyManualMinutes?: number;
+  monthManualMinutes?: number;
+}): ManualMinutesBreakdown {
+  const total = row.manualMinutes ?? 0;
+  const dailyManualMinutes =
+    row.dailyManualMinutes ?? (row.monthManualMinutes === undefined ? 0 : total - row.monthManualMinutes);
+  const monthManualMinutes = row.monthManualMinutes ?? total - dailyManualMinutes;
+  return manualMinutesBreakdown(dailyManualMinutes, monthManualMinutes);
+}
+
 export function billingTotals(billedMinutes: number, rateUsdPerHour: number, shippingCents: number) {
   const amountUsd = round2((billedMinutes / 60) * rateUsdPerHour);
   const shippingUsd = shippingCents / 100;

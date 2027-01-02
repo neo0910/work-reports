@@ -11,7 +11,15 @@ import {
 } from "@work-reports/core";
 import { db } from "./db.ts";
 import { config as configTable, dailyEntries, events, keyMeta, monthKeys, months } from "./db/schema.ts";
-import { billingTotals, droppedCellSet, generateMonthlyNotes, round2, shippingCentsFromUsd } from "./report-logic.ts";
+import {
+  billingTotals,
+  droppedCellSet,
+  generateMonthlyNotes,
+  manualMinutesBreakdown,
+  round2,
+  shippingCentsFromUsd,
+  storedManualMinutesBreakdown,
+} from "./report-logic.ts";
 
 const HOUR = 3_600_000;
 const DEFAULT_TIME_ZONE = "Europe/Minsk";
@@ -42,6 +50,8 @@ export type ReportRow = {
   title: string;
   description: string;
   trackedMinutes: number;
+  dailyManualMinutes: number;
+  monthManualMinutes: number;
   manualMinutes: number;
   billedMinutes: number;
   hours: string;
@@ -157,16 +167,16 @@ export async function computeMonthReport(userId: string, month: string): Promise
   const manualByCell = new Map(manualRows.map((m) => [`${m.date}|${m.key}`, m]));
   const droppedCells = droppedCellSet(opts.drop);
 
-  type Acc = { trackedMinutes: number; manualMinutes: number };
+  type Acc = { trackedMinutes: number; dailyManualMinutes: number; monthManualMinutes: number };
   const byKey = new Map<string, Acc>();
   const addMinutes = (key: string, field: keyof Acc, minutes: number) => {
-    const acc = byKey.get(key) ?? { trackedMinutes: 0, manualMinutes: 0 };
+    const acc = byKey.get(key) ?? { trackedMinutes: 0, dailyManualMinutes: 0, monthManualMinutes: 0 };
     acc[field] += minutes;
     byKey.set(key, acc);
   };
 
   for (const mk of notesRows) {
-    if (mk.manualMinutes) addMinutes(mk.key, "manualMinutes", mk.manualMinutes);
+    if (mk.manualMinutes) addMinutes(mk.key, "monthManualMinutes", mk.manualMinutes);
   }
 
   const daily: ReportDaily[] = [];
@@ -179,7 +189,7 @@ export async function computeMonthReport(userId: string, month: string): Promise
     const manualMinutes = manual?.manualMinutes ?? 0;
     const billedMinutes = r.minutes + manualMinutes;
     addMinutes(r.key, "trackedMinutes", r.minutes);
-    addMinutes(r.key, "manualMinutes", manualMinutes);
+    addMinutes(r.key, "dailyManualMinutes", manualMinutes);
     daily.push({
       date: r.date,
       key: r.key,
@@ -196,7 +206,7 @@ export async function computeMonthReport(userId: string, month: string): Promise
   for (const m of manualRows) {
     const cell = `${m.date}|${m.key}`;
     if (seenCells.has(cell) || droppedCells.has(cell)) continue;
-    addMinutes(m.key, "manualMinutes", m.manualMinutes);
+    addMinutes(m.key, "dailyManualMinutes", m.manualMinutes);
     daily.push({
       date: m.date,
       key: m.key,
@@ -215,15 +225,16 @@ export async function computeMonthReport(userId: string, month: string): Promise
   const keys = new Set<string>([...byKey.keys(), ...notesByKey.keys(), ...generatedNotes.keys()]);
   const rows: ReportRow[] = [...keys]
     .map((key) => {
-      const acc = byKey.get(key) ?? { trackedMinutes: 0, manualMinutes: 0 };
-      const billedMinutes = acc.trackedMinutes + acc.manualMinutes;
+      const acc = byKey.get(key) ?? { trackedMinutes: 0, dailyManualMinutes: 0, monthManualMinutes: 0 };
+      const manual = manualMinutesBreakdown(acc.dailyManualMinutes, acc.monthManualMinutes);
+      const billedMinutes = acc.trackedMinutes + manual.manualMinutes;
       const meta = metaByKey.get(key);
       return {
         key,
         title: meta?.title || key,
         description: meta?.description || "",
         trackedMinutes: acc.trackedMinutes,
-        manualMinutes: acc.manualMinutes,
+        ...manual,
         billedMinutes,
         hours: hours(billedMinutes),
         amountUsd: round2((billedMinutes / 60) * rate),
@@ -266,6 +277,7 @@ function normalizeStoredReport(report: MonthReport): MonthReport {
     totals: { ...report.totals, shippingUsd, totalUsd },
     rows: report.rows.map((row) => ({
       ...row,
+      ...storedManualMinutesBreakdown(row),
       generatedNotes: row.generatedNotes ?? generated.get(row.key) ?? "",
     })),
   };

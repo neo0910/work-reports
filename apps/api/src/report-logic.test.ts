@@ -1,5 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { billingTotals, droppedCellSet, generateMonthlyNotes, shippingCentsFromUsd } from "./report-logic.ts";
+import {
+  billingTotals,
+  droppedCellSet,
+  generateMonthlyNotes,
+  manualMinutesBreakdown,
+  shippingCentsFromUsd,
+  storedManualMinutesBreakdown,
+} from "./report-logic.ts";
 
 describe("billingTotals", () => {
   test("rounds the invoice amount once from total billed minutes, not from rounded rows", () => {
@@ -37,6 +44,49 @@ describe("droppedCellSet", () => {
     expect(cells.has("2026-12-04|STY-214")).toBe(true);
     expect(cells.has("2026-12-03|STY-73")).toBe(false);
     expect(droppedCellSet(undefined).size).toBe(0);
+  });
+});
+
+describe("manualMinutesBreakdown", () => {
+  test("keeps daily and monthly manual minutes separate", () => {
+    expect(manualMinutesBreakdown(600, 0)).toEqual({
+      dailyManualMinutes: 600,
+      monthManualMinutes: 0,
+      manualMinutes: 600,
+    });
+    expect(manualMinutesBreakdown(-210, 0)).toEqual({
+      dailyManualMinutes: -210,
+      monthManualMinutes: 0,
+      manualMinutes: -210,
+    });
+  });
+
+  test("changes only the monthly component when a monthly adjustment is saved", () => {
+    const before = manualMinutesBreakdown(-210, 0);
+    const after = manualMinutesBreakdown(before.dailyManualMinutes, 30);
+    expect(after).toEqual({
+      dailyManualMinutes: -210,
+      monthManualMinutes: 30,
+      manualMinutes: -180,
+    });
+  });
+
+  test("normalizes stored rows without split fields", () => {
+    expect(storedManualMinutesBreakdown({ manualMinutes: 600 })).toEqual({
+      dailyManualMinutes: 0,
+      monthManualMinutes: 600,
+      manualMinutes: 600,
+    });
+    expect(storedManualMinutesBreakdown({ manualMinutes: -180, monthManualMinutes: 30 })).toEqual({
+      dailyManualMinutes: -210,
+      monthManualMinutes: 30,
+      manualMinutes: -180,
+    });
+    expect(storedManualMinutesBreakdown({ manualMinutes: -180, dailyManualMinutes: -210 })).toEqual({
+      dailyManualMinutes: -210,
+      monthManualMinutes: 30,
+      manualMinutes: -180,
+    });
   });
 });
 

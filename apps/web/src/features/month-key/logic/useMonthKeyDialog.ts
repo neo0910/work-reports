@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { errorMessage } from "../../../shared/api/client";
 import { useUpdateKeyMeta, useUpdateMonthKey } from "../../../shared/api/mutations";
 import type { ReportRow } from "../../../shared/api/types";
+import { initialMonthManualInput, monthManualTotal, parseMonthManualInput } from "./monthKeyManual";
 
 export type MonthKeyDialogProps = {
   month: string;
@@ -27,7 +28,7 @@ export function useMonthKeyDialog({ month, open, onOpenChange, row }: MonthKeyDi
     setKey(row?.key ?? "");
     setTitle(row?.title ?? "");
     setDescription(row?.description ?? "");
-    setManualMinutes(String(row?.manualMinutes ?? 0));
+    setManualMinutes(initialMonthManualInput(row));
     setNotes(row?.notes ?? "");
     setError(null);
   }, [open, row]);
@@ -38,9 +39,9 @@ export function useMonthKeyDialog({ month, open, onOpenChange, row }: MonthKeyDi
       setError("Key is required.");
       return;
     }
-    const minutes = Number(manualMinutes);
-    if (manualMinutes.trim() === "" || !Number.isInteger(minutes)) {
-      setError("Manual minutes must be a whole number.");
+    const minutes = parseMonthManualInput(manualMinutes);
+    if (minutes === null) {
+      setError("Monthly adjustment must be a whole number.");
       return;
     }
     setError(null);
@@ -63,17 +64,23 @@ export function useMonthKeyDialog({ month, open, onOpenChange, row }: MonthKeyDi
   };
 
   const saving = updateKeyMeta.isPending || updateMonthKey.isPending;
+  const dailyManualMinutes = row?.dailyManualMinutes ?? 0;
+  const parsedMonthManualMinutes = parseMonthManualInput(manualMinutes);
+  const totalManualMinutes = monthManualTotal(dailyManualMinutes, manualMinutes);
 
   return {
     isEdit,
     dialogTitle: isEdit && row ? `Edit ${row.key}` : "Add monthly row",
     dialogDescription: isEdit
-      ? "Title and description are shared across months; minutes and notes belong to this month."
-      : "Create a monthly category or add notes for a new key.",
+      ? "Title and description are shared across months; the monthly adjustment and notes belong to this month. Daily adjustments are edited in Daily breakdown."
+      : "Create a monthly category or add notes and a monthly adjustment for a new key.",
     key,
     title,
     description,
     manualMinutes,
+    parsedMonthManualMinutes,
+    dailyManualMinutes,
+    totalManualMinutes,
     notes,
     generatedNotes: row?.generatedNotes ?? "",
     error,

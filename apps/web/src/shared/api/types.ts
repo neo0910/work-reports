@@ -16,6 +16,8 @@ export type ReportRow = {
   title: string;
   description: string;
   trackedMinutes: number;
+  dailyManualMinutes: number;
+  monthManualMinutes: number;
   manualMinutes: number;
   billedMinutes: number;
   hours: string;

@@ -1,3 +1,4 @@
+import { formatSignedMinutes } from "../../../shared/lib/format";
 import { Button } from "../../../shared/ui/Button";
 import { Dialog } from "../../../shared/ui/Dialog";
 import { Field } from "../../../shared/ui/Field";
@@ -5,6 +6,11 @@ import { Input } from "../../../shared/ui/Input";
 import { Textarea } from "../../../shared/ui/Textarea";
 import { useMonthKeyDialog, type MonthKeyDialogProps } from "../logic/useMonthKeyDialog";
 import styles from "./MonthKeyDialog.module.css";
+
+function valueClassName(value: number | null): string | undefined {
+  if (value === null || value === 0) return undefined;
+  return value < 0 ? styles.negative : styles.positive;
+}
 
 export function MonthKeyDialog(props: MonthKeyDialogProps) {
   const {
@@ -15,6 +21,9 @@ export function MonthKeyDialog(props: MonthKeyDialogProps) {
     title,
     description,
     manualMinutes,
+    parsedMonthManualMinutes,
+    dailyManualMinutes,
+    totalManualMinutes,
     notes,
     generatedNotes,
     error,
@@ -61,7 +70,10 @@ export function MonthKeyDialog(props: MonthKeyDialogProps) {
           <Textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={3} />
         </Field>
         <div className={styles.row}>
-          <Field label="Manual adjustment (minutes)" hint="Month-level minutes, negative allowed (for example -30).">
+          <Field
+            label="Monthly adjustment (minutes)"
+            hint="Added on top of daily adjustments. Negative values subtract time; positive values add time."
+          >
             <Input
               type="number"
               step={1}
@@ -72,6 +84,24 @@ export function MonthKeyDialog(props: MonthKeyDialogProps) {
           <Field label="Notes" hint="Manual monthly notes. Leave empty to auto-generate from daily rows.">
             <Textarea value={notes} onChange={(event) => setNotes(event.target.value)} rows={3} />
           </Field>
+        </div>
+        <div className={styles.manualSummary}>
+          <div className={styles.manualSummaryRow}>
+            <span>Daily adjustments</span>
+            <span className={valueClassName(dailyManualMinutes)}>{formatSignedMinutes(dailyManualMinutes)}</span>
+          </div>
+          <div className={styles.manualSummaryRow}>
+            <span>Monthly adjustment</span>
+            <span className={valueClassName(parsedMonthManualMinutes)}>
+              {parsedMonthManualMinutes === null ? "—" : formatSignedMinutes(parsedMonthManualMinutes)}
+            </span>
+          </div>
+          <div className={`${styles.manualSummaryRow} ${styles.manualSummaryTotal}`}>
+            <span>Total manual</span>
+            <span className={valueClassName(totalManualMinutes)}>
+              {totalManualMinutes === null ? "—" : formatSignedMinutes(totalManualMinutes)}
+            </span>
+          </div>
         </div>
         {generatedNotes && (
           <Field label="Generated from daily rows" hint="Shown in the monthly table when manual notes are empty.">

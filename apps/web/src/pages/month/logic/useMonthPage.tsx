@@ -101,8 +101,14 @@ export function useMonthPage(month: string) {
       header: "Manual",
       meta: { align: "right" },
       cell: (info) => {
+        const row = info.row.original;
         const value = info.getValue();
-        return <span className={value < 0 ? styles.negative : undefined}>{formatSignedMinutes(value)}</span>;
+        const breakdown = `Daily ${formatSignedMinutes(row.dailyManualMinutes)} · Monthly ${formatSignedMinutes(row.monthManualMinutes)}`;
+        return (
+          <span className={value < 0 ? styles.negative : undefined} title={breakdown}>
+            {formatSignedMinutes(value)}
+          </span>
+        );
       },
     }),
     keyHelper.accessor("billedMinutes", {
